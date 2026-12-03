@@ -93,6 +93,9 @@ main { flex: 1; padding: 8px 0 24px; }
 .scale .ends > span:last-child { text-align: right; }
 .scale input { width: 100%; margin: 22px 0 6px; accent-color: var(--accent); }
 .scale .val { text-align: center; font-family: var(--display); font-size: 36px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.scale.money .val { font-size: 32px; margin-bottom: 4px; }
+.scale.money input { margin-top: 10px; }
+.scale.money .hint { text-align: center; margin: 12px 0 0; }
 .ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 0 6px; }
 
 .mbti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -246,76 +249,78 @@ const REGIONS = {
   MO:{ko:'미주리',k:'US',tag:'미국 한가운데 조용한 소도시, 공립 리버럴 아츠의 가성비'},
 };
 
-// ---------- 데이터: 대학 (수치는 0~1 상대 지표, 비용은 연간 만원·장학금 미포함 추정치) ----------
+// ---------- 데이터: 대학 (수치는 0~1 상대 지표) ----------
+// cost: 2025-26 국제학생 학비+필수비용+기숙사·식비(만원/년, 장학금 미포함). 미국은 비거주자 기준, 캐나다는 인문·자연계 기준(공대·CS는 보통 20~40% 더 비쌈).
+// 환율 가정 USD 1,450원 · CAD 1,000원. sel: 미국은 최근 합격률 기준(≤13% → 3, ≤45% → 2, 그 외 1), 캐나다는 성적 컷 기준 추정. size: 학부 재학생 기준.
 // vibe: metro/college/nature/tech, clim: sun/four/mild, size: L(2만+)/M(5천~1.5만)/S(3천 이하)
 const UNIS = [
- {n:'UC Berkeley',c:'버클리',s:'CA',cost:10000,sel:3,size:'L',vibe:{metro:.7,college:.5,nature:.5,tech:.95},clim:'sun',transit:.8,safety:.45,kor:.85,social:.6,sem:.3,rank:.95,coop:.3,research:.95,open:.4,cUS:.95,cCA:.3,act:{sport:.6,spec:.7,art:.7,career:.95,casual:.7},gothic:.45,rigor:0.95,flight:1,dorm:0.4,maj:{stem:.95,biz:.85,design:.5,bio:.9,hum:.85}},
- {n:'UCLA',c:'로스앤젤레스',s:'CA',cost:10000,sel:3,size:'L',vibe:{metro:.85,college:.5,nature:.6,tech:.6},clim:'sun',transit:.45,safety:.6,kor:.95,social:.85,sem:.3,rank:.9,coop:.3,research:.9,open:.4,cUS:.85,cCA:.3,act:{sport:.8,spec:.9,art:.9,career:.7,casual:.85},gothic:.5,rigor:0.85,flight:1,dorm:0.5,maj:{stem:.8,biz:.75,design:.85,bio:.9,hum:.8}},
- {n:'Stanford',c:'팰로앨토',s:'CA',cost:12300,sel:3,size:'M',vibe:{metro:.4,college:.6,nature:.6,tech:1},clim:'sun',transit:.5,safety:.85,kor:.6,social:.6,sem:.75,rank:1,coop:.3,research:1,open:.7,cUS:1,cCA:.3,act:{sport:.8,spec:.7,art:.6,career:1,casual:.6},gothic:.5,rigor:0.9,flight:1,dorm:0.95,maj:{stem:1,biz:.9,design:.8,bio:.95,hum:.85}},
- {n:'Pomona College',c:'클레어몬트',s:'CA',cost:11600,sel:3,size:'S',vibe:{metro:.3,college:.8,nature:.6,tech:.3},clim:'sun',transit:.35,safety:.9,kor:.5,social:.5,sem:1,rank:.75,coop:.2,research:.6,open:.9,cUS:.65,cCA:.2,act:{sport:.6,spec:.3,art:.8,career:.5,casual:.8},gothic:.4,rigor:0.8,flight:0.9,dorm:0.95,maj:{stem:.6,biz:.4,design:.6,bio:.7,hum:.95}},
- {n:'University of Washington',c:'시애틀',s:'WA',cost:8500,sel:2,size:'L',vibe:{metro:.75,college:.5,nature:.9,tech:.95},clim:'mild',transit:.75,safety:.6,kor:.75,social:.55,sem:.3,rank:.8,coop:.4,research:.9,open:.4,cUS:.85,cCA:.4,act:{sport:.8,spec:.7,art:.7,career:.85,casual:.75},gothic:.75,rigor:0.75,flight:1,dorm:0.45,maj:{stem:.95,biz:.75,design:.6,bio:.9,hum:.7}},
- {n:'University of Michigan',c:'앤아버',s:'MI',cost:10500,sel:2,size:'L',vibe:{metro:.3,college:1,nature:.5,tech:.5},clim:'four',transit:.6,safety:.85,kor:.65,social:.85,sem:.35,rank:.88,coop:.4,research:.9,open:.5,cUS:.85,cCA:.3,act:{sport:.8,spec:1,art:.7,career:.8,casual:.75},gothic:.6,rigor:0.85,flight:0.6,dorm:0.6,maj:{stem:.9,biz:.95,design:.65,bio:.85,hum:.85}},
- {n:'UNC Chapel Hill',c:'채플힐',s:'NC',cost:7500,sel:2,size:'L',vibe:{metro:.2,college:1,nature:.6,tech:.5},clim:'four',transit:.5,safety:.9,kor:.35,social:.8,sem:.4,rank:.75,coop:.3,research:.8,open:.5,cUS:.7,cCA:.2,act:{sport:.7,spec:1,art:.6,career:.6,casual:.8},gothic:.55,rigor:0.7,flight:0.3,dorm:0.6,maj:{stem:.6,biz:.8,design:.4,bio:.85,hum:.8}},
- {n:'UT Austin',c:'오스틴',s:'TX',cost:7800,sel:2,size:'L',vibe:{metro:.65,college:.6,nature:.5,tech:.9},clim:'sun',transit:.5,safety:.6,kor:.55,social:.9,sem:.3,rank:.8,coop:.4,research:.85,open:.4,cUS:.85,cCA:.2,act:{sport:.7,spec:.95,art:.9,career:.85,casual:.85},gothic:.4,rigor:0.75,flight:0.5,dorm:0.4,maj:{stem:.9,biz:.9,design:.6,bio:.7,hum:.7}},
- {n:'Rice University',c:'휴스턴',s:'TX',cost:10700,sel:3,size:'M',vibe:{metro:.7,college:.5,nature:.3,tech:.6},clim:'sun',transit:.4,safety:.7,kor:.5,social:.6,sem:.8,rank:.85,coop:.3,research:.9,open:.6,cUS:.8,cCA:.2,act:{sport:.5,spec:.4,art:.6,career:.75,casual:.8},gothic:.6,rigor:0.85,flight:0.5,dorm:0.95,maj:{stem:.95,biz:.7,design:.6,bio:.9,hum:.7}},
- {n:'NYU',c:'뉴욕',s:'NY',cost:12000,sel:2,size:'L',vibe:{metro:1,college:.1,nature:.1,tech:.7},clim:'four',transit:1,safety:.6,kor:.9,social:.6,sem:.5,rank:.82,coop:.5,research:.7,open:.6,cUS:.9,cCA:.3,act:{sport:.3,spec:.2,art:1,career:.85,casual:.9},gothic:.2,rigor:0.8,flight:1,dorm:0.4,maj:{stem:.7,biz:.95,design:.95,bio:.7,hum:.85}},
- {n:'Columbia University',c:'뉴욕',s:'NY',cost:12500,sel:3,size:'M',vibe:{metro:1,college:.3,nature:.1,tech:.6},clim:'four',transit:1,safety:.6,kor:.7,social:.5,sem:.7,rank:.97,coop:.3,research:.95,open:.5,cUS:.95,cCA:.3,act:{sport:.4,spec:.3,art:.85,career:.9,casual:.8},gothic:.7,rigor:0.95,flight:1,dorm:0.8,maj:{stem:.85,biz:.9,design:.6,bio:.9,hum:.95}},
- {n:'MIT',c:'케임브리지',s:'MA',cost:11500,sel:3,size:'M',vibe:{metro:.8,college:.5,nature:.3,tech:1},clim:'four',transit:.9,safety:.75,kor:.5,social:.45,sem:.6,rank:1,coop:.5,research:1,open:.5,cUS:1,cCA:.3,act:{sport:.5,spec:.2,art:.6,career:1,casual:.6},gothic:.3,rigor:1,flight:0.6,dorm:0.85,maj:{stem:1,biz:.85,design:.7,bio:.95,hum:.5}},
- {n:'Northeastern University',c:'보스턴',s:'MA',cost:12000,sel:2,size:'L',vibe:{metro:.9,college:.4,nature:.3,tech:.85},clim:'four',transit:.9,safety:.7,kor:.5,social:.6,sem:.5,rank:.7,coop:1,research:.6,open:.5,cUS:.85,cCA:.3,act:{sport:.5,spec:.4,art:.6,career:.95,casual:.75},gothic:.2,rigor:0.7,flight:0.6,dorm:0.5,maj:{stem:.85,biz:.9,design:.7,bio:.75,hum:.6}},
- {n:'Williams College',c:'윌리엄스타운',s:'MA',cost:11800,sel:3,size:'S',vibe:{metro:.05,college:.8,nature:.9,tech:.1},clim:'four',transit:.2,safety:.95,kor:.3,social:.55,sem:1,rank:.78,coop:.2,research:.6,open:.9,cUS:.7,cCA:.2,act:{sport:.8,spec:.4,art:.8,career:.5,casual:.6},gothic:.7,rigor:0.85,flight:0.2,dorm:1,maj:{stem:.6,biz:.5,design:.6,bio:.7,hum:1}},
- {n:'CU Boulder',c:'볼더',s:'CO',cost:8000,sel:1,size:'L',vibe:{metro:.3,college:.8,nature:1,tech:.6},clim:'four',transit:.5,safety:.8,kor:.25,social:.8,sem:.3,rank:.6,coop:.4,research:.7,open:.5,cUS:.65,cCA:.2,act:{sport:1,spec:.7,art:.6,career:.6,casual:.7},gothic:.3,rigor:0.6,flight:0.3,dorm:0.45,maj:{stem:.8,biz:.7,design:.5,bio:.7,hum:.6}},
- {n:'Georgia Tech',c:'애틀랜타',s:'GA',cost:7000,sel:2,size:'L',vibe:{metro:.8,college:.4,nature:.3,tech:.9},clim:'sun',transit:.6,safety:.5,kor:.6,social:.5,sem:.3,rank:.8,coop:.9,research:.85,open:.3,cUS:.9,cCA:.2,act:{sport:.6,spec:.7,art:.4,career:.95,casual:.6},gothic:.3,rigor:0.9,flight:1,dorm:0.5,maj:{stem:1,biz:.75,design:.6,bio:.7,hum:.3}},
- {n:'University of Florida',c:'게인즈빌',s:'FL',cost:5800,sel:1,size:'L',vibe:{metro:.2,college:1,nature:.6,tech:.4},clim:'sun',transit:.5,safety:.75,kor:.3,social:.9,sem:.3,rank:.65,coop:.4,research:.75,open:.4,cUS:.65,cCA:.15,act:{sport:.8,spec:1,art:.5,career:.6,casual:.8},gothic:.55,rigor:0.6,flight:0.2,dorm:0.4,maj:{stem:.75,biz:.75,design:.5,bio:.8,hum:.6}},
- {n:'UIUC',c:'어배너샴페인',s:'IL',cost:7600,sel:2,size:'L',vibe:{metro:.1,college:1,nature:.3,tech:.7},clim:'four',transit:.6,safety:.8,kor:.7,social:.7,sem:.3,rank:.78,coop:.5,research:.9,open:.4,cUS:.85,cCA:.2,act:{sport:.6,spec:.8,art:.6,career:.85,casual:.7},gothic:.5,rigor:0.8,flight:0.4,dorm:0.5,maj:{stem:1,biz:.8,design:.5,bio:.7,hum:.6}},
- {n:'University of Chicago',c:'시카고',s:'IL',cost:12300,sel:3,size:'M',vibe:{metro:.95,college:.4,nature:.2,tech:.5},clim:'four',transit:.85,safety:.5,kor:.5,social:.35,sem:.85,rank:.95,coop:.2,research:1,open:.6,cUS:.9,cCA:.3,act:{sport:.3,spec:.2,art:.7,career:.8,casual:.7},gothic:1,rigor:1,flight:1,dorm:0.7,maj:{stem:.85,biz:.95,design:.4,bio:.85,hum:1}},
- {n:'Penn State',c:'스테이트칼리지',s:'PA',cost:7800,sel:1,size:'L',vibe:{metro:.1,college:1,nature:.6,tech:.3},clim:'four',transit:.5,safety:.85,kor:.4,social:1,sem:.25,rank:.65,coop:.5,research:.7,open:.5,cUS:.7,cCA:.2,act:{sport:.7,spec:1,art:.5,career:.6,casual:.8},gothic:.5,rigor:0.6,flight:0.3,dorm:0.5,maj:{stem:.8,biz:.8,design:.5,bio:.65,hum:.6}},
- {n:'Drexel University',c:'필라델피아',s:'PA',cost:10700,sel:1,size:'M',vibe:{metro:.9,college:.3,nature:.2,tech:.6},clim:'four',transit:.85,safety:.5,kor:.45,social:.5,sem:.5,rank:.5,coop:1,research:.5,open:.4,cUS:.75,cCA:.2,act:{sport:.4,spec:.3,art:.7,career:.9,casual:.7},gothic:.3,rigor:0.65,flight:0.5,dorm:0.4,maj:{stem:.8,biz:.8,design:.85,bio:.7,hum:.4}},
- {n:'Purdue University',c:'웨스트라피엣',s:'IN',cost:6300,sel:1,size:'L',vibe:{metro:.1,college:.9,nature:.3,tech:.6},clim:'four',transit:.6,safety:.9,kor:.6,social:.65,sem:.3,rank:.7,coop:.85,research:.8,open:.3,cUS:.8,cCA:.2,act:{sport:.6,spec:.8,art:.4,career:.85,casual:.6},gothic:.4,rigor:0.8,flight:0.4,dorm:0.55,maj:{stem:1,biz:.7,design:.4,bio:.6,hum:.3}},
- {n:'UW–Madison',c:'매디슨',s:'WI',cost:7800,sel:1,size:'L',vibe:{metro:.3,college:1,nature:.7,tech:.4},clim:'four',transit:.7,safety:.85,kor:.5,social:.95,sem:.3,rank:.75,coop:.4,research:.85,open:.5,cUS:.75,cCA:.2,act:{sport:.8,spec:1,art:.6,career:.65,casual:.8},gothic:.55,rigor:0.7,flight:0.3,dorm:0.5,maj:{stem:.8,biz:.8,design:.5,bio:.85,hum:.7}},
- {n:'Arizona State',c:'템피',s:'AZ',cost:6700,sel:1,size:'L',vibe:{metro:.6,college:.7,nature:.6,tech:.6},clim:'sun',transit:.55,safety:.6,kor:.4,social:.9,sem:.25,rank:.55,coop:.5,research:.65,open:.6,cUS:.65,cCA:.15,act:{sport:.8,spec:.8,art:.6,career:.65,casual:.8},gothic:.1,rigor:0.55,flight:0.3,dorm:0.4,maj:{stem:.75,biz:.8,design:.7,bio:.6,hum:.6}},
- {n:'University of Toronto',c:'토론토',s:'ON',cost:8600,sel:2,size:'L',vibe:{metro:1,college:.3,nature:.3,tech:.8},clim:'four',transit:.95,safety:.8,kor:.9,social:.4,sem:.3,rank:.88,coop:.5,research:.9,open:.5,cUS:.5,cCA:1,act:{sport:.4,spec:.3,art:.8,career:.8,casual:.85},gothic:.85,rigor:0.9,flight:1,dorm:0.35,maj:{stem:.9,biz:.9,design:.6,bio:.9,hum:.85}},
+ {n:'UC Berkeley',c:'버클리',s:'CA',cost:11200,sel:3,size:'L',vibe:{metro:.7,college:.5,nature:.5,tech:.95},clim:'sun',transit:.8,safety:.45,kor:.85,social:.6,sem:.3,rank:.95,coop:.3,research:.95,open:.4,cUS:.95,cCA:.3,act:{sport:.6,spec:.7,art:.7,career:.95,casual:.7},gothic:.45,rigor:0.95,flight:1,dorm:0.4,maj:{stem:.95,biz:.85,design:.5,bio:.9,hum:.85}},
+ {n:'UCLA',c:'로스앤젤레스',s:'CA',cost:11000,sel:3,size:'L',vibe:{metro:.85,college:.5,nature:.6,tech:.6},clim:'sun',transit:.45,safety:.6,kor:.95,social:.85,sem:.3,rank:.9,coop:.3,research:.9,open:.4,cUS:.85,cCA:.3,act:{sport:.8,spec:.9,art:.9,career:.7,casual:.85},gothic:.5,rigor:0.85,flight:1,dorm:0.5,maj:{stem:.8,biz:.75,design:.85,bio:.9,hum:.8}},
+ {n:'Stanford',c:'팰로앨토',s:'CA',cost:13500,sel:3,size:'M',vibe:{metro:.4,college:.6,nature:.6,tech:1},clim:'sun',transit:.5,safety:.85,kor:.6,social:.6,sem:.75,rank:1,coop:.3,research:1,open:.7,cUS:1,cCA:.3,act:{sport:.8,spec:.7,art:.6,career:1,casual:.6},gothic:.5,rigor:0.9,flight:1,dorm:0.95,maj:{stem:1,biz:.9,design:.8,bio:.95,hum:.85}},
+ {n:'Pomona College',c:'클레어몬트',s:'CA',cost:13200,sel:3,size:'S',vibe:{metro:.3,college:.8,nature:.6,tech:.3},clim:'sun',transit:.35,safety:.9,kor:.5,social:.5,sem:1,rank:.75,coop:.2,research:.6,open:.9,cUS:.65,cCA:.2,act:{sport:.6,spec:.3,art:.8,career:.5,casual:.8},gothic:.4,rigor:0.8,flight:0.9,dorm:0.95,maj:{stem:.6,biz:.4,design:.6,bio:.7,hum:.95}},
+ {n:'University of Washington',c:'시애틀',s:'WA',cost:9200,sel:2,size:'L',vibe:{metro:.75,college:.5,nature:.9,tech:.95},clim:'mild',transit:.75,safety:.6,kor:.75,social:.55,sem:.3,rank:.8,coop:.4,research:.9,open:.4,cUS:.85,cCA:.4,act:{sport:.8,spec:.7,art:.7,career:.85,casual:.75},gothic:.75,rigor:0.75,flight:1,dorm:0.45,maj:{stem:.95,biz:.75,design:.6,bio:.9,hum:.7}},
+ {n:'University of Michigan',c:'앤아버',s:'MI',cost:11600,sel:2,size:'L',vibe:{metro:.3,college:1,nature:.5,tech:.5},clim:'four',transit:.6,safety:.85,kor:.65,social:.85,sem:.35,rank:.88,coop:.4,research:.9,open:.5,cUS:.85,cCA:.3,act:{sport:.8,spec:1,art:.7,career:.8,casual:.75},gothic:.6,rigor:0.85,flight:0.6,dorm:0.6,maj:{stem:.9,biz:.95,design:.65,bio:.85,hum:.85}},
+ {n:'UNC Chapel Hill',c:'채플힐',s:'NC',cost:8400,sel:2,size:'L',vibe:{metro:.2,college:1,nature:.6,tech:.5},clim:'four',transit:.5,safety:.9,kor:.35,social:.8,sem:.4,rank:.75,coop:.3,research:.8,open:.5,cUS:.7,cCA:.2,act:{sport:.7,spec:1,art:.6,career:.6,casual:.8},gothic:.55,rigor:0.7,flight:0.3,dorm:0.6,maj:{stem:.6,biz:.8,design:.4,bio:.85,hum:.8}},
+ {n:'UT Austin',c:'오스틴',s:'TX',cost:9000,sel:2,size:'L',vibe:{metro:.65,college:.6,nature:.5,tech:.9},clim:'sun',transit:.5,safety:.6,kor:.55,social:.9,sem:.3,rank:.8,coop:.4,research:.85,open:.4,cUS:.85,cCA:.2,act:{sport:.7,spec:.95,art:.9,career:.85,casual:.85},gothic:.4,rigor:0.75,flight:0.5,dorm:0.4,maj:{stem:.9,biz:.9,design:.6,bio:.7,hum:.7}},
+ {n:'Rice University',c:'휴스턴',s:'TX',cost:12600,sel:3,size:'M',vibe:{metro:.7,college:.5,nature:.3,tech:.6},clim:'sun',transit:.4,safety:.7,kor:.5,social:.6,sem:.8,rank:.85,coop:.3,research:.9,open:.6,cUS:.8,cCA:.2,act:{sport:.5,spec:.4,art:.6,career:.75,casual:.8},gothic:.6,rigor:0.85,flight:0.5,dorm:0.95,maj:{stem:.95,biz:.7,design:.6,bio:.9,hum:.7}},
+ {n:'NYU',c:'뉴욕',s:'NY',cost:13800,sel:3,size:'L',vibe:{metro:1,college:.1,nature:.1,tech:.7},clim:'four',transit:1,safety:.6,kor:.9,social:.6,sem:.5,rank:.82,coop:.5,research:.7,open:.6,cUS:.9,cCA:.3,act:{sport:.3,spec:.2,art:1,career:.85,casual:.9},gothic:.2,rigor:0.8,flight:1,dorm:0.4,maj:{stem:.7,biz:.95,design:.95,bio:.7,hum:.85}},
+ {n:'Columbia University',c:'뉴욕',s:'NY',cost:13400,sel:3,size:'M',vibe:{metro:1,college:.3,nature:.1,tech:.6},clim:'four',transit:1,safety:.6,kor:.7,social:.5,sem:.7,rank:.97,coop:.3,research:.95,open:.5,cUS:.95,cCA:.3,act:{sport:.4,spec:.3,art:.85,career:.9,casual:.8},gothic:.7,rigor:0.95,flight:1,dorm:0.8,maj:{stem:.85,biz:.9,design:.6,bio:.9,hum:.95}},
+ {n:'MIT',c:'케임브리지',s:'MA',cost:12500,sel:3,size:'M',vibe:{metro:.8,college:.5,nature:.3,tech:1},clim:'four',transit:.9,safety:.75,kor:.5,social:.45,sem:.6,rank:1,coop:.5,research:1,open:.5,cUS:1,cCA:.3,act:{sport:.5,spec:.2,art:.6,career:1,casual:.6},gothic:.3,rigor:1,flight:0.6,dorm:0.85,maj:{stem:1,biz:.85,design:.7,bio:.95,hum:.5}},
+ {n:'Northeastern University',c:'보스턴',s:'MA',cost:13900,sel:3,size:'L',vibe:{metro:.9,college:.4,nature:.3,tech:.85},clim:'four',transit:.9,safety:.7,kor:.5,social:.6,sem:.5,rank:.7,coop:1,research:.6,open:.5,cUS:.85,cCA:.3,act:{sport:.5,spec:.4,art:.6,career:.95,casual:.75},gothic:.2,rigor:0.7,flight:0.6,dorm:0.5,maj:{stem:.85,biz:.9,design:.7,bio:.75,hum:.6}},
+ {n:'Williams College',c:'윌리엄스타운',s:'MA',cost:13200,sel:3,size:'S',vibe:{metro:.05,college:.8,nature:.9,tech:.1},clim:'four',transit:.2,safety:.95,kor:.3,social:.55,sem:1,rank:.78,coop:.2,research:.6,open:.9,cUS:.7,cCA:.2,act:{sport:.8,spec:.4,art:.8,career:.5,casual:.6},gothic:.7,rigor:0.85,flight:0.2,dorm:1,maj:{stem:.6,biz:.5,design:.6,bio:.7,hum:1}},
+ {n:'CU Boulder',c:'볼더',s:'CO',cost:9500,sel:1,size:'L',vibe:{metro:.3,college:.8,nature:1,tech:.6},clim:'four',transit:.5,safety:.8,kor:.25,social:.8,sem:.3,rank:.6,coop:.4,research:.7,open:.5,cUS:.65,cCA:.2,act:{sport:1,spec:.7,art:.6,career:.6,casual:.7},gothic:.3,rigor:0.6,flight:0.3,dorm:0.45,maj:{stem:.8,biz:.7,design:.5,bio:.7,hum:.6}},
+ {n:'Georgia Tech',c:'애틀랜타',s:'GA',cost:7400,sel:3,size:'L',vibe:{metro:.8,college:.4,nature:.3,tech:.9},clim:'sun',transit:.6,safety:.5,kor:.6,social:.5,sem:.3,rank:.8,coop:.9,research:.85,open:.3,cUS:.9,cCA:.2,act:{sport:.6,spec:.7,art:.4,career:.95,casual:.6},gothic:.3,rigor:0.9,flight:1,dorm:0.5,maj:{stem:1,biz:.75,design:.6,bio:.7,hum:.3}},
+ {n:'University of Florida',c:'게인즈빌',s:'FL',cost:6300,sel:2,size:'L',vibe:{metro:.2,college:1,nature:.6,tech:.4},clim:'sun',transit:.5,safety:.75,kor:.3,social:.9,sem:.3,rank:.65,coop:.4,research:.75,open:.4,cUS:.65,cCA:.15,act:{sport:.8,spec:1,art:.5,career:.6,casual:.8},gothic:.55,rigor:0.6,flight:0.2,dorm:0.4,maj:{stem:.75,biz:.75,design:.5,bio:.8,hum:.6}},
+ {n:'UIUC',c:'어배너샴페인',s:'IL',cost:7800,sel:2,size:'L',vibe:{metro:.1,college:1,nature:.3,tech:.7},clim:'four',transit:.6,safety:.8,kor:.7,social:.7,sem:.3,rank:.78,coop:.5,research:.9,open:.4,cUS:.85,cCA:.2,act:{sport:.6,spec:.8,art:.6,career:.85,casual:.7},gothic:.5,rigor:0.8,flight:0.4,dorm:0.5,maj:{stem:1,biz:.8,design:.5,bio:.7,hum:.6}},
+ {n:'University of Chicago',c:'시카고',s:'IL',cost:13600,sel:3,size:'M',vibe:{metro:.95,college:.4,nature:.2,tech:.5},clim:'four',transit:.85,safety:.5,kor:.5,social:.35,sem:.85,rank:.95,coop:.2,research:1,open:.6,cUS:.9,cCA:.3,act:{sport:.3,spec:.2,art:.7,career:.8,casual:.7},gothic:1,rigor:1,flight:1,dorm:0.7,maj:{stem:.85,biz:.95,design:.4,bio:.85,hum:1}},
+ {n:'Penn State',c:'스테이트칼리지',s:'PA',cost:8500,sel:1,size:'L',vibe:{metro:.1,college:1,nature:.6,tech:.3},clim:'four',transit:.5,safety:.85,kor:.4,social:1,sem:.25,rank:.65,coop:.5,research:.7,open:.5,cUS:.7,cCA:.2,act:{sport:.7,spec:1,art:.5,career:.6,casual:.8},gothic:.5,rigor:0.6,flight:0.3,dorm:0.5,maj:{stem:.8,biz:.8,design:.5,bio:.65,hum:.6}},
+ {n:'Drexel University',c:'필라델피아',s:'PA',cost:12000,sel:1,size:'M',vibe:{metro:.9,college:.3,nature:.2,tech:.6},clim:'four',transit:.85,safety:.5,kor:.45,social:.5,sem:.5,rank:.5,coop:1,research:.5,open:.4,cUS:.75,cCA:.2,act:{sport:.4,spec:.3,art:.7,career:.9,casual:.7},gothic:.3,rigor:0.65,flight:0.5,dorm:0.4,maj:{stem:.8,biz:.8,design:.85,bio:.7,hum:.4}},
+ {n:'Purdue University',c:'웨스트라피엣',s:'IN',cost:6600,sel:2,size:'L',vibe:{metro:.1,college:.9,nature:.3,tech:.6},clim:'four',transit:.6,safety:.9,kor:.6,social:.65,sem:.3,rank:.7,coop:.85,research:.8,open:.3,cUS:.8,cCA:.2,act:{sport:.6,spec:.8,art:.4,career:.85,casual:.6},gothic:.4,rigor:0.8,flight:0.4,dorm:0.55,maj:{stem:1,biz:.7,design:.4,bio:.6,hum:.3}},
+ {n:'UW–Madison',c:'매디슨',s:'WI',cost:8500,sel:2,size:'L',vibe:{metro:.3,college:1,nature:.7,tech:.4},clim:'four',transit:.7,safety:.85,kor:.5,social:.95,sem:.3,rank:.75,coop:.4,research:.85,open:.5,cUS:.75,cCA:.2,act:{sport:.8,spec:1,art:.6,career:.65,casual:.8},gothic:.55,rigor:0.7,flight:0.3,dorm:0.5,maj:{stem:.8,biz:.8,design:.5,bio:.85,hum:.7}},
+ {n:'Arizona State',c:'템피',s:'AZ',cost:8100,sel:1,size:'L',vibe:{metro:.6,college:.7,nature:.6,tech:.6},clim:'sun',transit:.55,safety:.6,kor:.4,social:.9,sem:.25,rank:.55,coop:.5,research:.65,open:.6,cUS:.65,cCA:.15,act:{sport:.8,spec:.8,art:.6,career:.65,casual:.8},gothic:.1,rigor:0.55,flight:0.3,dorm:0.4,maj:{stem:.75,biz:.8,design:.7,bio:.6,hum:.6}},
+ {n:'University of Toronto',c:'토론토',s:'ON',cost:8700,sel:2,size:'L',vibe:{metro:1,college:.3,nature:.3,tech:.8},clim:'four',transit:.95,safety:.8,kor:.9,social:.4,sem:.3,rank:.88,coop:.5,research:.9,open:.5,cUS:.5,cCA:1,act:{sport:.4,spec:.3,art:.8,career:.8,casual:.85},gothic:.85,rigor:0.9,flight:1,dorm:0.35,maj:{stem:.9,biz:.9,design:.6,bio:.9,hum:.85}},
  {n:'University of Waterloo',c:'워털루',s:'ON',cost:7300,sel:2,size:'L',vibe:{metro:.2,college:.9,nature:.4,tech:.9},clim:'four',transit:.6,safety:.9,kor:.5,social:.4,sem:.3,rank:.75,coop:1,research:.7,open:.3,cUS:.75,cCA:1,act:{sport:.4,spec:.3,art:.3,career:1,casual:.6},gothic:.15,rigor:0.9,flight:0.8,dorm:0.4,maj:{stem:1,biz:.7,design:.4,bio:.6,hum:.3}},
- {n:'Western University',c:'런던(온타리오)',s:'ON',cost:6300,sel:1,size:'L',vibe:{metro:.3,college:.9,nature:.5,tech:.3},clim:'four',transit:.55,safety:.9,kor:.4,social:.95,sem:.4,rank:.6,coop:.5,research:.6,open:.5,cUS:.4,cCA:.95,act:{sport:.7,spec:.8,art:.5,career:.6,casual:.8},gothic:.8,rigor:0.6,flight:0.6,dorm:0.6,maj:{stem:.6,biz:.95,design:.4,bio:.7,hum:.7}},
- {n:'McMaster University',c:'해밀턴',s:'ON',cost:6300,sel:1,size:'L',vibe:{metro:.4,college:.7,nature:.6,tech:.4},clim:'four',transit:.6,safety:.75,kor:.4,social:.6,sem:.5,rank:.65,coop:.6,research:.8,open:.4,cUS:.4,cCA:.95,act:{sport:.6,spec:.5,art:.4,career:.6,casual:.7},gothic:.6,rigor:0.75,flight:0.7,dorm:0.45,maj:{stem:.8,biz:.7,design:.3,bio:1,hum:.6}},
- {n:'Queen’s University',c:'킹스턴',s:'ON',cost:6700,sel:1,size:'L',vibe:{metro:.2,college:1,nature:.6,tech:.3},clim:'four',transit:.5,safety:.95,kor:.3,social:.9,sem:.45,rank:.65,coop:.4,research:.6,open:.5,cUS:.4,cCA:.95,act:{sport:.7,spec:.7,art:.6,career:.6,casual:.8},gothic:.9,rigor:0.7,flight:0.5,dorm:0.7,maj:{stem:.6,biz:.9,design:.4,bio:.7,hum:.7}},
- {n:'UBC',c:'밴쿠버',s:'BC',cost:6900,sel:2,size:'L',vibe:{metro:.7,college:.5,nature:1,tech:.6},clim:'mild',transit:.85,safety:.8,kor:.85,social:.5,sem:.3,rank:.85,coop:.7,research:.85,open:.5,cUS:.5,cCA:1,act:{sport:1,spec:.4,art:.7,career:.7,casual:.85},gothic:.4,rigor:0.8,flight:1,dorm:0.45,maj:{stem:.85,biz:.85,design:.6,bio:.85,hum:.8}},
- {n:'Simon Fraser University',c:'버나비',s:'BC',cost:5500,sel:1,size:'L',vibe:{metro:.6,college:.5,nature:.9,tech:.6},clim:'mild',transit:.8,safety:.8,kor:.7,social:.4,sem:.4,rank:.55,coop:.9,research:.6,open:.5,cUS:.4,cCA:.95,act:{sport:.8,spec:.3,art:.6,career:.7,casual:.8},gothic:.05,rigor:0.65,flight:1,dorm:0.3,maj:{stem:.75,biz:.8,design:.75,bio:.6,hum:.6}},
- {n:'University of Victoria',c:'빅토리아',s:'BC',cost:4900,sel:1,size:'M',vibe:{metro:.2,college:.7,nature:1,tech:.3},clim:'mild',transit:.6,safety:.9,kor:.3,social:.5,sem:.5,rank:.5,coop:.9,research:.55,open:.6,cUS:.3,cCA:.9,act:{sport:.9,spec:.3,art:.6,career:.55,casual:.8},gothic:.2,rigor:0.55,flight:0.8,dorm:0.4,maj:{stem:.65,biz:.65,design:.5,bio:.7,hum:.7}},
- {n:'McGill University',c:'몬트리올',s:'QC',cost:7600,sel:2,size:'L',vibe:{metro:.9,college:.5,nature:.4,tech:.6},clim:'four',transit:.9,safety:.8,kor:.4,social:.7,sem:.35,rank:.85,coop:.3,research:.9,open:.5,cUS:.55,cCA:.8,act:{sport:.5,spec:.4,art:.9,career:.6,casual:.9},gothic:.8,rigor:0.85,flight:0.6,dorm:0.35,maj:{stem:.85,biz:.85,design:.6,bio:.9,hum:.9}},
- {n:'University of Alberta',c:'에드먼턴',s:'AB',cost:5000,sel:1,size:'L',vibe:{metro:.5,college:.6,nature:.8,tech:.5},clim:'four',transit:.65,safety:.7,kor:.35,social:.6,sem:.3,rank:.65,coop:.6,research:.8,open:.4,cUS:.35,cCA:.95,act:{sport:.8,spec:.6,art:.5,career:.6,casual:.65},gothic:.3,rigor:0.65,flight:0.3,dorm:0.4,maj:{stem:.85,biz:.7,design:.4,bio:.85,hum:.6}},
- {n:'University of Calgary',c:'캘거리',s:'AB',cost:4600,sel:1,size:'L',vibe:{metro:.5,college:.5,nature:.95,tech:.5},clim:'four',transit:.65,safety:.75,kor:.3,social:.55,sem:.35,rank:.55,coop:.7,research:.65,open:.4,cUS:.35,cCA:.95,act:{sport:1,spec:.5,art:.4,career:.65,casual:.6},gothic:.1,rigor:0.6,flight:0.3,dorm:0.4,maj:{stem:.8,biz:.75,design:.4,bio:.7,hum:.5}},
- {n:'Dalhousie University',c:'핼리팩스',s:'NS',cost:4500,sel:1,size:'M',vibe:{metro:.3,college:.8,nature:.9,tech:.2},clim:'four',transit:.5,safety:.85,kor:.15,social:.7,sem:.5,rank:.5,coop:.7,research:.6,open:.5,cUS:.3,cCA:.95,act:{sport:.8,spec:.4,art:.6,career:.5,casual:.75},gothic:.5,rigor:0.55,flight:0.1,dorm:0.5,maj:{stem:.6,biz:.6,design:.4,bio:.75,hum:.6}},
- {n:'University of Minnesota',c:'미니애폴리스',s:'MN',cost:7600,sel:1,size:'L',vibe:{metro:.7,college:.5,nature:.6,tech:.5},clim:'four',transit:.75,safety:.6,kor:.45,social:.7,sem:.3,rank:.68,coop:.5,research:.8,open:.5,cUS:.7,cCA:.3,act:{sport:.7,spec:.8,art:.7,career:.65,casual:.75},gothic:.5,rigor:.7,flight:.3,dorm:.45,maj:{stem:.8,biz:.8,design:.6,bio:.8,hum:.65}},
- {n:'Ohio State',c:'콜럼버스',s:'OH',cost:7800,sel:1,size:'L',vibe:{metro:.55,college:.8,nature:.3,tech:.4},clim:'four',transit:.5,safety:.7,kor:.4,social:1,sem:.25,rank:.65,coop:.5,research:.75,open:.5,cUS:.7,cCA:.2,act:{sport:.7,spec:1,art:.5,career:.65,casual:.8},gothic:.4,rigor:.6,flight:.3,dorm:.5,maj:{stem:.75,biz:.8,design:.5,bio:.75,hum:.6}},
- {n:'Virginia Tech',c:'블랙스버그',s:'VA',cost:7200,sel:1,size:'L',vibe:{metro:.1,college:.95,nature:.9,tech:.5},clim:'four',transit:.4,safety:.95,kor:.3,social:.8,sem:.3,rank:.62,coop:.7,research:.7,open:.3,cUS:.75,cCA:.2,act:{sport:.9,spec:.9,art:.4,career:.7,casual:.6},gothic:.6,rigor:.7,flight:.3,dorm:.55,maj:{stem:.9,biz:.7,design:.5,bio:.6,hum:.4}},
- {n:'University of Utah',c:'솔트레이크시티',s:'UT',cost:6500,sel:1,size:'L',vibe:{metro:.5,college:.5,nature:1,tech:.6},clim:'four',transit:.6,safety:.8,kor:.25,social:.5,sem:.3,rank:.55,coop:.5,research:.7,open:.5,cUS:.65,cCA:.2,act:{sport:1,spec:.6,art:.5,career:.65,casual:.6},gothic:.2,rigor:.55,flight:.2,dorm:.3,maj:{stem:.8,biz:.65,design:.85,bio:.7,hum:.5}},
- {n:'University of Oregon',c:'유진',s:'OR',cost:7400,sel:1,size:'L',vibe:{metro:.2,college:.9,nature:.95,tech:.3},clim:'mild',transit:.6,safety:.8,kor:.3,social:.75,sem:.35,rank:.5,coop:.3,research:.55,open:.6,cUS:.55,cCA:.3,act:{sport:.9,spec:.9,art:.7,career:.4,casual:.8},gothic:.4,rigor:.45,flight:.2,dorm:.4,maj:{stem:.5,biz:.7,design:.7,bio:.5,hum:.7}},
- {n:'University of Maryland',c:'칼리지파크',s:'MD',cost:8300,sel:2,size:'L',vibe:{metro:.7,college:.7,nature:.3,tech:.7},clim:'four',transit:.8,safety:.55,kor:.6,social:.7,sem:.3,rank:.72,coop:.6,research:.8,open:.5,cUS:.8,cCA:.2,act:{sport:.6,spec:.8,art:.6,career:.85,casual:.7},gothic:.5,rigor:.7,flight:1,dorm:.5,maj:{stem:.85,biz:.8,design:.5,bio:.75,hum:.7}},
- {n:'NC State',c:'롤리',s:'NC',cost:7200,sel:1,size:'L',vibe:{metro:.5,college:.6,nature:.5,tech:.8},clim:'four',transit:.5,safety:.75,kor:.35,social:.6,sem:.3,rank:.6,coop:.8,research:.7,open:.3,cUS:.75,cCA:.2,act:{sport:.6,spec:.7,art:.4,career:.8,casual:.6},gothic:.3,rigor:.65,flight:.3,dorm:.4,maj:{stem:.9,biz:.6,design:.7,bio:.6,hum:.4}},
- {n:'University of Pittsburgh',c:'피츠버그',s:'PA',cost:8000,sel:1,size:'L',vibe:{metro:.7,college:.5,nature:.4,tech:.6},clim:'four',transit:.7,safety:.6,kor:.35,social:.65,sem:.35,rank:.65,coop:.5,research:.85,open:.5,cUS:.7,cCA:.2,act:{sport:.5,spec:.7,art:.6,career:.7,casual:.75},gothic:.9,rigor:.65,flight:.3,dorm:.45,maj:{stem:.75,biz:.7,design:.4,bio:.95,hum:.65}},
- {n:'University of Arizona',c:'투손',s:'AZ',cost:6300,sel:1,size:'L',vibe:{metro:.4,college:.8,nature:.8,tech:.4},clim:'sun',transit:.4,safety:.6,kor:.25,social:.8,sem:.3,rank:.5,coop:.4,research:.7,open:.5,cUS:.55,cCA:.15,act:{sport:.8,spec:.8,art:.5,career:.5,casual:.7},gothic:.2,rigor:.45,flight:.2,dorm:.4,maj:{stem:.7,biz:.6,design:.5,bio:.7,hum:.55}},
- {n:'Stony Brook (SUNY)',c:'스토니브룩',s:'NY',cost:6800,sel:1,size:'L',vibe:{metro:.4,college:.5,nature:.5,tech:.5},clim:'four',transit:.5,safety:.8,kor:.7,social:.4,sem:.3,rank:.6,coop:.4,research:.8,open:.4,cUS:.7,cCA:.2,act:{sport:.5,spec:.4,art:.5,career:.7,casual:.6},gothic:.1,rigor:.7,flight:.9,dorm:.5,maj:{stem:.9,biz:.6,design:.4,bio:.85,hum:.5}},
- {n:'Texas A&M',c:'칼리지스테이션',s:'TX',cost:6900,sel:1,size:'L',vibe:{metro:.1,college:1,nature:.3,tech:.4},clim:'sun',transit:.4,safety:.9,kor:.3,social:1,sem:.25,rank:.62,coop:.6,research:.75,open:.3,cUS:.75,cCA:.15,act:{sport:.7,spec:1,art:.3,career:.7,casual:.7},gothic:.4,rigor:.6,flight:.5,dorm:.45,maj:{stem:.9,biz:.75,design:.3,bio:.7,hum:.4}},
- {n:'Iowa State',c:'에임스',s:'IA',cost:5800,sel:1,size:'L',vibe:{metro:.05,college:1,nature:.4,tech:.4},clim:'four',transit:.5,safety:.95,kor:.3,social:.75,sem:.3,rank:.5,coop:.6,research:.6,open:.4,cUS:.6,cCA:.15,act:{sport:.6,spec:.8,art:.5,career:.6,casual:.65},gothic:.4,rigor:.55,flight:.1,dorm:.55,maj:{stem:.85,biz:.6,design:.7,bio:.6,hum:.4}},
- {n:'University of Georgia',c:'애선스',s:'GA',cost:7000,sel:1,size:'L',vibe:{metro:.2,college:1,nature:.5,tech:.3},clim:'sun',transit:.4,safety:.8,kor:.3,social:.95,sem:.3,rank:.6,coop:.4,research:.65,open:.5,cUS:.6,cCA:.15,act:{sport:.6,spec:1,art:.8,career:.5,casual:.85},gothic:.7,rigor:.5,flight:.8,dorm:.5,maj:{stem:.55,biz:.8,design:.6,bio:.7,hum:.7}},
- {n:'UMass Amherst',c:'애머스트',s:'MA',cost:8200,sel:1,size:'L',vibe:{metro:.1,college:.9,nature:.8,tech:.4},clim:'four',transit:.5,safety:.9,kor:.3,social:.85,sem:.35,rank:.6,coop:.5,research:.7,open:.6,cUS:.65,cCA:.3,act:{sport:.7,spec:.7,art:.7,career:.6,casual:.7},gothic:.3,rigor:.55,flight:.6,dorm:.6,maj:{stem:.75,biz:.75,design:.5,bio:.7,hum:.7}},
- {n:'Carleton University',c:'오타와',s:'ON',cost:5500,sel:1,size:'L',vibe:{metro:.6,college:.5,nature:.6,tech:.5},clim:'four',transit:.7,safety:.9,kor:.25,social:.5,sem:.4,rank:.45,coop:.9,research:.5,open:.5,cUS:.3,cCA:.95,act:{sport:.6,spec:.4,art:.5,career:.75,casual:.6},gothic:.2,rigor:.5,flight:.4,dorm:.4,maj:{stem:.7,biz:.65,design:.6,bio:.5,hum:.7}},
- {n:'Concordia University',c:'몬트리올',s:'QC',cost:5500,sel:1,size:'L',vibe:{metro:.9,college:.3,nature:.4,tech:.5},clim:'four',transit:.9,safety:.8,kor:.3,social:.7,sem:.45,rank:.45,coop:.8,research:.5,open:.6,cUS:.3,cCA:.8,act:{sport:.4,spec:.3,art:1,career:.6,casual:.95},gothic:.2,rigor:.45,flight:.6,dorm:.25,maj:{stem:.6,biz:.75,design:.95,bio:.5,hum:.7}},
- {n:'Toronto Metropolitan University',c:'토론토',s:'ON',cost:6500,sel:1,size:'L',vibe:{metro:1,college:.2,nature:.2,tech:.7},clim:'four',transit:1,safety:.75,kor:.6,social:.55,sem:.45,rank:.45,coop:.85,research:.4,open:.6,cUS:.35,cCA:.95,act:{sport:.4,spec:.3,art:.9,career:.75,casual:.9},gothic:.1,rigor:.5,flight:1,dorm:.25,maj:{stem:.65,biz:.8,design:.95,bio:.5,hum:.6}},
- {n:'University of Guelph',c:'궬프',s:'ON',cost:6000,sel:1,size:'L',vibe:{metro:.2,college:.9,nature:.7,tech:.3},clim:'four',transit:.5,safety:.95,kor:.2,social:.7,sem:.45,rank:.5,coop:.8,research:.6,open:.5,cUS:.3,cCA:.95,act:{sport:.7,spec:.5,art:.5,career:.55,casual:.7},gothic:.5,rigor:.5,flight:.7,dorm:.6,maj:{stem:.55,biz:.6,design:.4,bio:.95,hum:.6}},
- {n:'University of Manitoba',c:'위니펙',s:'MB',cost:4500,sel:1,size:'L',vibe:{metro:.4,college:.5,nature:.5,tech:.3},clim:'four',transit:.5,safety:.55,kor:.2,social:.5,sem:.35,rank:.4,coop:.6,research:.55,open:.5,cUS:.25,cCA:1,act:{sport:.6,spec:.5,art:.5,career:.5,casual:.6},gothic:.4,rigor:.5,flight:.1,dorm:.35,maj:{stem:.65,biz:.6,design:.4,bio:.7,hum:.55}},
- {n:'Memorial University',c:'세인트존스',s:'NL',cost:4000,sel:1,size:'L',vibe:{metro:.2,college:.6,nature:.95,tech:.2},clim:'four',transit:.4,safety:.9,kor:.1,social:.6,sem:.45,rank:.4,coop:.8,research:.5,open:.5,cUS:.2,cCA:1,act:{sport:.8,spec:.3,art:.6,career:.5,casual:.7},gothic:.2,rigor:.45,flight:.1,dorm:.4,maj:{stem:.6,biz:.5,design:.3,bio:.7,hum:.6}},
- {n:'University of Saskatchewan',c:'새스커툰',s:'SK',cost:4800,sel:1,size:'L',vibe:{metro:.3,college:.6,nature:.6,tech:.3},clim:'four',transit:.45,safety:.6,kor:.15,social:.6,sem:.35,rank:.45,coop:.5,research:.6,open:.5,cUS:.25,cCA:1,act:{sport:.7,spec:.5,art:.4,career:.5,casual:.6},gothic:.8,rigor:.5,flight:.1,dorm:.4,maj:{stem:.7,biz:.6,design:.3,bio:.85,hum:.5}},
- {n:'University of New Brunswick',c:'프레더릭턴',s:'NB',cost:4700,sel:1,size:'M',vibe:{metro:.1,college:.8,nature:.8,tech:.3},clim:'four',transit:.3,safety:.95,kor:.1,social:.6,sem:.6,rank:.4,coop:.7,research:.5,open:.5,cUS:.25,cCA:.95,act:{sport:.7,spec:.4,art:.5,career:.55,casual:.6},gothic:.6,rigor:.5,flight:.1,dorm:.55,maj:{stem:.7,biz:.6,design:.3,bio:.55,hum:.6}},
- {n:'Acadia University',c:'울프빌',s:'NS',cost:4600,sel:1,size:'S',vibe:{metro:.05,college:.9,nature:.9,tech:.1},clim:'four',transit:.2,safety:1,kor:.05,social:.7,sem:.9,rank:.35,coop:.5,research:.3,open:.7,cUS:.2,cCA:.9,act:{sport:.8,spec:.5,art:.6,career:.4,casual:.6},gothic:.7,rigor:.45,flight:.1,dorm:.9,maj:{stem:.5,biz:.6,design:.4,bio:.6,hum:.7}},
- {n:'Bishop\u2019s University',c:'셔브룩',s:'QC',cost:4800,sel:1,size:'S',vibe:{metro:.1,college:.8,nature:.9,tech:.1},clim:'four',transit:.3,safety:.95,kor:.05,social:.75,sem:.9,rank:.35,coop:.4,research:.3,open:.8,cUS:.2,cCA:.8,act:{sport:.8,spec:.5,art:.7,career:.4,casual:.7},gothic:.8,rigor:.4,flight:.4,dorm:.9,maj:{stem:.4,biz:.65,design:.5,bio:.5,hum:.8}},
- {n:'Mount Allison University',c:'색빌',s:'NB',cost:4900,sel:1,size:'S',vibe:{metro:.05,college:.9,nature:.85,tech:.1},clim:'four',transit:.2,safety:1,kor:.05,social:.7,sem:.95,rank:.4,coop:.3,research:.35,open:.85,cUS:.25,cCA:.85,act:{sport:.7,spec:.5,art:.85,career:.4,casual:.6},gothic:.75,rigor:.5,flight:.1,dorm:.9,maj:{stem:.45,biz:.5,design:.7,bio:.6,hum:.85}},
- {n:'St. Francis Xavier University',c:'앤티고니시',s:'NS',cost:4700,sel:1,size:'S',vibe:{metro:.05,college:.95,nature:.8,tech:.1},clim:'four',transit:.2,safety:1,kor:.05,social:.9,sem:.85,rank:.38,coop:.4,research:.3,open:.7,cUS:.2,cCA:.85,act:{sport:.9,spec:.8,art:.5,career:.5,casual:.6},gothic:.7,rigor:.45,flight:.1,dorm:.95,maj:{stem:.5,biz:.7,design:.3,bio:.6,hum:.7}},
- {n:'SUNY Geneseo',c:'제네시오',s:'NY',cost:5600,sel:1,size:'S',vibe:{metro:.05,college:.9,nature:.7,tech:.1},clim:'four',transit:.3,safety:.95,kor:.15,social:.7,sem:.85,rank:.45,coop:.3,research:.4,open:.7,cUS:.5,cCA:.15,act:{sport:.7,spec:.5,art:.6,career:.4,casual:.6},gothic:.5,rigor:.6,flight:.5,dorm:.8,maj:{stem:.6,biz:.6,design:.4,bio:.7,hum:.75}},
- {n:'UNC Asheville',c:'애슈빌',s:'NC',cost:5500,sel:1,size:'S',vibe:{metro:.2,college:.7,nature:1,tech:.2},clim:'four',transit:.35,safety:.85,kor:.1,social:.6,sem:.9,rank:.4,coop:.3,research:.35,open:.8,cUS:.5,cCA:.15,act:{sport:.9,spec:.3,art:.9,career:.4,casual:.8},gothic:.3,rigor:.45,flight:.3,dorm:.6,maj:{stem:.5,biz:.5,design:.7,bio:.6,hum:.8}},
- {n:'Truman State University',c:'커크스빌',s:'MO',cost:4300,sel:1,size:'M',vibe:{metro:.05,college:.9,nature:.4,tech:.1},clim:'four',transit:.2,safety:.95,kor:.1,social:.65,sem:.8,rank:.4,coop:.3,research:.4,open:.7,cUS:.5,cCA:.1,act:{sport:.6,spec:.5,art:.6,career:.45,casual:.6},gothic:.5,rigor:.6,flight:.1,dorm:.7,maj:{stem:.6,biz:.7,design:.4,bio:.6,hum:.7}},
- {n:'York University',c:'토론토',s:'ON',cost:6200,sel:1,size:'L',vibe:{metro:.9,college:.3,nature:.3,tech:.5},clim:'four',transit:.85,safety:.7,kor:.75,social:.5,sem:.35,rank:.55,coop:.6,research:.6,open:.6,cUS:.35,cCA:.95,act:{sport:.5,spec:.4,art:.85,career:.65,casual:.85},gothic:.1,rigor:.55,flight:1,dorm:.3,maj:{stem:.6,biz:.9,design:.8,bio:.6,hum:.8}},
- {n:'University of Ottawa',c:'오타와',s:'ON',cost:6400,sel:1,size:'L',vibe:{metro:.65,college:.5,nature:.6,tech:.5},clim:'four',transit:.75,safety:.9,kor:.3,social:.55,sem:.4,rank:.6,coop:.8,research:.7,open:.5,cUS:.35,cCA:.95,act:{sport:.6,spec:.4,art:.6,career:.8,casual:.7},gothic:.5,rigor:.6,flight:.4,dorm:.4,maj:{stem:.7,biz:.75,design:.4,bio:.8,hum:.85}},
+ {n:'Western University',c:'런던(온타리오)',s:'ON',cost:6700,sel:1,size:'L',vibe:{metro:.3,college:.9,nature:.5,tech:.3},clim:'four',transit:.55,safety:.9,kor:.4,social:.95,sem:.4,rank:.6,coop:.5,research:.6,open:.5,cUS:.4,cCA:.95,act:{sport:.7,spec:.8,art:.5,career:.6,casual:.8},gothic:.8,rigor:0.6,flight:0.6,dorm:0.6,maj:{stem:.6,biz:.95,design:.4,bio:.7,hum:.7}},
+ {n:'McMaster University',c:'해밀턴',s:'ON',cost:6500,sel:1,size:'L',vibe:{metro:.4,college:.7,nature:.6,tech:.4},clim:'four',transit:.6,safety:.75,kor:.4,social:.6,sem:.5,rank:.65,coop:.5,research:.8,open:.4,cUS:.4,cCA:.95,act:{sport:.6,spec:.5,art:.4,career:.6,casual:.7},gothic:.6,rigor:0.75,flight:0.7,dorm:0.45,maj:{stem:.8,biz:.7,design:.3,bio:1,hum:.6}},
+ {n:'Queen’s University',c:'킹스턴',s:'ON',cost:7300,sel:1,size:'L',vibe:{metro:.2,college:1,nature:.6,tech:.3},clim:'four',transit:.5,safety:.95,kor:.3,social:.9,sem:.45,rank:.65,coop:.4,research:.6,open:.5,cUS:.4,cCA:.95,act:{sport:.7,spec:.7,art:.6,career:.6,casual:.8},gothic:.9,rigor:0.7,flight:0.5,dorm:0.7,maj:{stem:.6,biz:.9,design:.4,bio:.7,hum:.7}},
+ {n:'UBC',c:'밴쿠버',s:'BC',cost:6900,sel:2,size:'L',vibe:{metro:.7,college:.5,nature:1,tech:.6},clim:'mild',transit:.85,safety:.8,kor:.85,social:.5,sem:.3,rank:.85,coop:.75,research:.85,open:.5,cUS:.5,cCA:1,act:{sport:1,spec:.4,art:.7,career:.7,casual:.85},gothic:.4,rigor:0.8,flight:1,dorm:0.45,maj:{stem:.85,biz:.85,design:.6,bio:.85,hum:.8}},
+ {n:'Simon Fraser University',c:'버나비',s:'BC',cost:5300,sel:1,size:'L',vibe:{metro:.6,college:.5,nature:.9,tech:.6},clim:'mild',transit:.8,safety:.8,kor:.7,social:.4,sem:.4,rank:.55,coop:.9,research:.6,open:.5,cUS:.4,cCA:.95,act:{sport:.8,spec:.3,art:.6,career:.7,casual:.8},gothic:.05,rigor:0.65,flight:1,dorm:0.3,maj:{stem:.75,biz:.8,design:.75,bio:.6,hum:.6}},
+ {n:'University of Victoria',c:'빅토리아',s:'BC',cost:5500,sel:1,size:'M',vibe:{metro:.2,college:.7,nature:1,tech:.3},clim:'mild',transit:.6,safety:.9,kor:.3,social:.5,sem:.5,rank:.5,coop:.9,research:.55,open:.6,cUS:.3,cCA:.9,act:{sport:.9,spec:.3,art:.6,career:.55,casual:.8},gothic:.2,rigor:0.55,flight:0.8,dorm:0.4,maj:{stem:.65,biz:.65,design:.5,bio:.7,hum:.7}},
+ {n:'McGill University',c:'몬트리올',s:'QC',cost:7000,sel:2,size:'L',vibe:{metro:.9,college:.5,nature:.4,tech:.6},clim:'four',transit:.9,safety:.8,kor:.4,social:.7,sem:.35,rank:.85,coop:.3,research:.9,open:.5,cUS:.55,cCA:.8,act:{sport:.5,spec:.4,art:.9,career:.6,casual:.9},gothic:.8,rigor:0.85,flight:0.6,dorm:0.35,maj:{stem:.85,biz:.85,design:.6,bio:.9,hum:.9}},
+ {n:'University of Alberta',c:'에드먼턴',s:'AB',cost:5500,sel:1,size:'L',vibe:{metro:.5,college:.6,nature:.8,tech:.5},clim:'four',transit:.65,safety:.7,kor:.35,social:.6,sem:.3,rank:.65,coop:.5,research:.8,open:.4,cUS:.35,cCA:.95,act:{sport:.8,spec:.6,art:.5,career:.6,casual:.65},gothic:.3,rigor:0.65,flight:0.3,dorm:0.4,maj:{stem:.85,biz:.7,design:.4,bio:.85,hum:.6}},
+ {n:'University of Calgary',c:'캘거리',s:'AB',cost:4200,sel:1,size:'L',vibe:{metro:.5,college:.5,nature:.95,tech:.5},clim:'four',transit:.65,safety:.75,kor:.3,social:.55,sem:.35,rank:.55,coop:.5,research:.65,open:.4,cUS:.35,cCA:.95,act:{sport:1,spec:.5,art:.4,career:.65,casual:.6},gothic:.1,rigor:0.6,flight:0.3,dorm:0.4,maj:{stem:.8,biz:.75,design:.4,bio:.7,hum:.5}},
+ {n:'Dalhousie University',c:'핼리팩스',s:'NS',cost:5700,sel:1,size:'M',vibe:{metro:.3,college:.8,nature:.9,tech:.2},clim:'four',transit:.5,safety:.85,kor:.15,social:.7,sem:.5,rank:.5,coop:.75,research:.6,open:.5,cUS:.3,cCA:.95,act:{sport:.8,spec:.4,art:.6,career:.5,casual:.75},gothic:.5,rigor:0.55,flight:0.1,dorm:0.5,maj:{stem:.6,biz:.6,design:.4,bio:.75,hum:.6}},
+ {n:'University of Minnesota',c:'미니애폴리스',s:'MN',cost:8100,sel:1,size:'L',vibe:{metro:.7,college:.5,nature:.6,tech:.5},clim:'four',transit:.75,safety:.6,kor:.45,social:.7,sem:.3,rank:.68,coop:.5,research:.8,open:.5,cUS:.7,cCA:.3,act:{sport:.7,spec:.8,art:.7,career:.65,casual:.75},gothic:.5,rigor:.7,flight:.3,dorm:.45,maj:{stem:.8,biz:.8,design:.6,bio:.8,hum:.65}},
+ {n:'Ohio State',c:'콜럼버스',s:'OH',cost:8400,sel:1,size:'L',vibe:{metro:.55,college:.8,nature:.3,tech:.4},clim:'four',transit:.5,safety:.7,kor:.4,social:1,sem:.25,rank:.65,coop:.5,research:.75,open:.5,cUS:.7,cCA:.2,act:{sport:.7,spec:1,art:.5,career:.65,casual:.8},gothic:.4,rigor:.6,flight:.3,dorm:.5,maj:{stem:.75,biz:.8,design:.5,bio:.75,hum:.6}},
+ {n:'Virginia Tech',c:'블랙스버그',s:'VA',cost:7500,sel:1,size:'L',vibe:{metro:.1,college:.95,nature:.9,tech:.5},clim:'four',transit:.4,safety:.95,kor:.3,social:.8,sem:.3,rank:.62,coop:.75,research:.7,open:.3,cUS:.75,cCA:.2,act:{sport:.9,spec:.9,art:.4,career:.7,casual:.6},gothic:.6,rigor:.7,flight:.3,dorm:.55,maj:{stem:.9,biz:.7,design:.5,bio:.6,hum:.4}},
+ {n:'University of Utah',c:'솔트레이크시티',s:'UT',cost:7600,sel:1,size:'L',vibe:{metro:.5,college:.5,nature:1,tech:.6},clim:'four',transit:.6,safety:.8,kor:.25,social:.5,sem:.3,rank:.55,coop:.5,research:.7,open:.5,cUS:.65,cCA:.2,act:{sport:1,spec:.6,art:.5,career:.65,casual:.6},gothic:.2,rigor:.55,flight:.2,dorm:.3,maj:{stem:.8,biz:.65,design:.85,bio:.7,hum:.5}},
+ {n:'University of Oregon',c:'유진',s:'OR',cost:9200,sel:1,size:'L',vibe:{metro:.2,college:.9,nature:.95,tech:.3},clim:'mild',transit:.6,safety:.8,kor:.3,social:.75,sem:.35,rank:.5,coop:.3,research:.55,open:.6,cUS:.55,cCA:.3,act:{sport:.9,spec:.9,art:.7,career:.4,casual:.8},gothic:.4,rigor:.45,flight:.2,dorm:.4,maj:{stem:.5,biz:.7,design:.7,bio:.5,hum:.7}},
+ {n:'University of Maryland',c:'칼리지파크',s:'MD',cost:8500,sel:2,size:'L',vibe:{metro:.7,college:.7,nature:.3,tech:.7},clim:'four',transit:.8,safety:.55,kor:.6,social:.7,sem:.3,rank:.72,coop:.5,research:.8,open:.5,cUS:.8,cCA:.2,act:{sport:.6,spec:.8,art:.6,career:.85,casual:.7},gothic:.5,rigor:.7,flight:1,dorm:.5,maj:{stem:.85,biz:.8,design:.5,bio:.75,hum:.7}},
+ {n:'NC State',c:'롤리',s:'NC',cost:7100,sel:2,size:'L',vibe:{metro:.5,college:.6,nature:.5,tech:.8},clim:'four',transit:.5,safety:.75,kor:.35,social:.6,sem:.3,rank:.6,coop:.8,research:.7,open:.3,cUS:.75,cCA:.2,act:{sport:.6,spec:.7,art:.4,career:.8,casual:.6},gothic:.3,rigor:.65,flight:.3,dorm:.4,maj:{stem:.9,biz:.6,design:.7,bio:.6,hum:.4}},
+ {n:'University of Pittsburgh',c:'피츠버그',s:'PA',cost:8600,sel:1,size:'L',vibe:{metro:.7,college:.5,nature:.4,tech:.6},clim:'four',transit:.7,safety:.6,kor:.35,social:.65,sem:.35,rank:.65,coop:.5,research:.85,open:.5,cUS:.7,cCA:.2,act:{sport:.5,spec:.7,art:.6,career:.7,casual:.75},gothic:.9,rigor:.65,flight:.3,dorm:.45,maj:{stem:.75,biz:.7,design:.4,bio:.95,hum:.65}},
+ {n:'University of Arizona',c:'투손',s:'AZ',cost:8800,sel:1,size:'L',vibe:{metro:.4,college:.8,nature:.8,tech:.4},clim:'sun',transit:.4,safety:.6,kor:.25,social:.8,sem:.3,rank:.5,coop:.4,research:.7,open:.5,cUS:.55,cCA:.15,act:{sport:.8,spec:.8,art:.5,career:.5,casual:.7},gothic:.2,rigor:.45,flight:.2,dorm:.4,maj:{stem:.7,biz:.6,design:.5,bio:.7,hum:.55}},
+ {n:'Stony Brook (SUNY)',c:'스토니브룩',s:'NY',cost:7800,sel:1,size:'L',vibe:{metro:.4,college:.5,nature:.5,tech:.5},clim:'four',transit:.5,safety:.8,kor:.7,social:.4,sem:.3,rank:.6,coop:.4,research:.8,open:.4,cUS:.7,cCA:.2,act:{sport:.5,spec:.4,art:.5,career:.7,casual:.6},gothic:.1,rigor:.7,flight:.9,dorm:.5,maj:{stem:.9,biz:.6,design:.4,bio:.85,hum:.5}},
+ {n:'Texas A&M',c:'칼리지스테이션',s:'TX',cost:7800,sel:1,size:'L',vibe:{metro:.1,college:1,nature:.3,tech:.4},clim:'sun',transit:.4,safety:.9,kor:.3,social:1,sem:.25,rank:.62,coop:.5,research:.75,open:.3,cUS:.75,cCA:.15,act:{sport:.7,spec:1,art:.3,career:.7,casual:.7},gothic:.4,rigor:.6,flight:.5,dorm:.45,maj:{stem:.9,biz:.75,design:.3,bio:.7,hum:.4}},
+ {n:'Iowa State',c:'에임스',s:'IA',cost:6200,sel:1,size:'L',vibe:{metro:.05,college:1,nature:.4,tech:.4},clim:'four',transit:.5,safety:.95,kor:.3,social:.75,sem:.3,rank:.5,coop:.5,research:.6,open:.4,cUS:.6,cCA:.15,act:{sport:.6,spec:.8,art:.5,career:.6,casual:.65},gothic:.4,rigor:.55,flight:.1,dorm:.55,maj:{stem:.85,biz:.6,design:.7,bio:.6,hum:.4}},
+ {n:'University of Georgia',c:'애선스',s:'GA',cost:6400,sel:2,size:'L',vibe:{metro:.2,college:1,nature:.5,tech:.3},clim:'sun',transit:.4,safety:.8,kor:.3,social:.95,sem:.3,rank:.6,coop:.4,research:.65,open:.5,cUS:.6,cCA:.15,act:{sport:.6,spec:1,art:.8,career:.5,casual:.85},gothic:.7,rigor:.5,flight:.8,dorm:.5,maj:{stem:.55,biz:.8,design:.6,bio:.7,hum:.7}},
+ {n:'UMass Amherst',c:'애머스트',s:'MA',cost:8500,sel:1,size:'L',vibe:{metro:.1,college:.9,nature:.8,tech:.4},clim:'four',transit:.5,safety:.9,kor:.3,social:.85,sem:.35,rank:.6,coop:.5,research:.7,open:.6,cUS:.65,cCA:.3,act:{sport:.7,spec:.7,art:.7,career:.6,casual:.7},gothic:.3,rigor:.55,flight:.6,dorm:.6,maj:{stem:.75,biz:.75,design:.5,bio:.7,hum:.7}},
+ {n:'Carleton University',c:'오타와',s:'ON',cost:5100,sel:1,size:'L',vibe:{metro:.6,college:.5,nature:.6,tech:.5},clim:'four',transit:.7,safety:.9,kor:.25,social:.5,sem:.4,rank:.45,coop:.9,research:.5,open:.5,cUS:.3,cCA:.95,act:{sport:.6,spec:.4,art:.5,career:.75,casual:.6},gothic:.2,rigor:.5,flight:.4,dorm:.4,maj:{stem:.7,biz:.65,design:.6,bio:.5,hum:.7}},
+ {n:'Concordia University',c:'몬트리올',s:'QC',cost:4500,sel:1,size:'L',vibe:{metro:.9,college:.3,nature:.4,tech:.5},clim:'four',transit:.9,safety:.8,kor:.3,social:.7,sem:.45,rank:.45,coop:.8,research:.5,open:.6,cUS:.3,cCA:.8,act:{sport:.4,spec:.3,art:1,career:.6,casual:.95},gothic:.2,rigor:.45,flight:.6,dorm:.25,maj:{stem:.6,biz:.75,design:.95,bio:.5,hum:.7}},
+ {n:'Toronto Metropolitan University',c:'토론토',s:'ON',cost:5200,sel:1,size:'L',vibe:{metro:1,college:.2,nature:.2,tech:.7},clim:'four',transit:1,safety:.75,kor:.6,social:.55,sem:.45,rank:.45,coop:.85,research:.4,open:.6,cUS:.35,cCA:.95,act:{sport:.4,spec:.3,art:.9,career:.75,casual:.9},gothic:.1,rigor:.5,flight:1,dorm:.25,maj:{stem:.65,biz:.8,design:.95,bio:.5,hum:.6}},
+ {n:'University of Guelph',c:'궬프',s:'ON',cost:5500,sel:1,size:'L',vibe:{metro:.2,college:.9,nature:.7,tech:.3},clim:'four',transit:.5,safety:.95,kor:.2,social:.7,sem:.45,rank:.5,coop:.8,research:.6,open:.5,cUS:.3,cCA:.95,act:{sport:.7,spec:.5,art:.5,career:.55,casual:.7},gothic:.5,rigor:.5,flight:.7,dorm:.6,maj:{stem:.55,biz:.6,design:.4,bio:.95,hum:.6}},
+ {n:'University of Manitoba',c:'위니펙',s:'MB',cost:4000,sel:1,size:'L',vibe:{metro:.4,college:.5,nature:.5,tech:.3},clim:'four',transit:.5,safety:.55,kor:.2,social:.5,sem:.35,rank:.4,coop:.75,research:.55,open:.5,cUS:.25,cCA:1,act:{sport:.6,spec:.5,art:.5,career:.5,casual:.6},gothic:.4,rigor:.5,flight:.1,dorm:.35,maj:{stem:.65,biz:.6,design:.4,bio:.7,hum:.55}},
+ {n:'Memorial University',c:'세인트존스',s:'NL',cost:3400,sel:1,size:'M',vibe:{metro:.2,college:.6,nature:.95,tech:.2},clim:'four',transit:.4,safety:.9,kor:.1,social:.6,sem:.45,rank:.4,coop:.8,research:.5,open:.5,cUS:.2,cCA:1,act:{sport:.8,spec:.3,art:.6,career:.5,casual:.7},gothic:.2,rigor:.45,flight:.1,dorm:.4,maj:{stem:.6,biz:.5,design:.3,bio:.7,hum:.6}},
+ {n:'University of Saskatchewan',c:'새스커툰',s:'SK',cost:5100,sel:1,size:'L',vibe:{metro:.3,college:.6,nature:.6,tech:.3},clim:'four',transit:.45,safety:.6,kor:.15,social:.6,sem:.35,rank:.45,coop:.5,research:.6,open:.5,cUS:.25,cCA:1,act:{sport:.7,spec:.5,art:.4,career:.5,casual:.6},gothic:.8,rigor:.5,flight:.1,dorm:.4,maj:{stem:.7,biz:.6,design:.3,bio:.85,hum:.5}},
+ {n:'University of New Brunswick',c:'프레더릭턴',s:'NB',cost:3700,sel:1,size:'M',vibe:{metro:.1,college:.8,nature:.8,tech:.3},clim:'four',transit:.3,safety:.95,kor:.1,social:.6,sem:.6,rank:.4,coop:.75,research:.5,open:.5,cUS:.25,cCA:.95,act:{sport:.7,spec:.4,art:.5,career:.55,casual:.6},gothic:.6,rigor:.5,flight:.1,dorm:.55,maj:{stem:.7,biz:.6,design:.3,bio:.55,hum:.6}},
+ {n:'Acadia University',c:'울프빌',s:'NS',cost:4200,sel:1,size:'S',vibe:{metro:.05,college:.9,nature:.9,tech:.1},clim:'four',transit:.2,safety:1,kor:.05,social:.7,sem:.9,rank:.35,coop:.75,research:.3,open:.7,cUS:.2,cCA:.9,act:{sport:.8,spec:.5,art:.6,career:.4,casual:.6},gothic:.7,rigor:.45,flight:.1,dorm:.9,maj:{stem:.5,biz:.6,design:.4,bio:.6,hum:.7}},
+ {n:'Bishop\u2019s University',c:'셔브룩',s:'QC',cost:4300,sel:1,size:'S',vibe:{metro:.1,college:.8,nature:.9,tech:.1},clim:'four',transit:.3,safety:.95,kor:.05,social:.75,sem:.9,rank:.35,coop:.4,research:.3,open:.8,cUS:.2,cCA:.8,act:{sport:.8,spec:.5,art:.7,career:.4,casual:.7},gothic:.8,rigor:.4,flight:.4,dorm:.9,maj:{stem:.4,biz:.65,design:.5,bio:.5,hum:.8}},
+ {n:'Mount Allison University',c:'색빌',s:'NB',cost:3900,sel:1,size:'S',vibe:{metro:.05,college:.9,nature:.85,tech:.1},clim:'four',transit:.2,safety:1,kor:.05,social:.7,sem:.95,rank:.4,coop:.3,research:.35,open:.85,cUS:.25,cCA:.85,act:{sport:.7,spec:.5,art:.85,career:.4,casual:.6},gothic:.75,rigor:.5,flight:.1,dorm:.9,maj:{stem:.45,biz:.5,design:.7,bio:.6,hum:.85}},
+ {n:'St. Francis Xavier University',c:'앤티고니시',s:'NS',cost:3900,sel:1,size:'S',vibe:{metro:.05,college:.95,nature:.8,tech:.1},clim:'four',transit:.2,safety:1,kor:.05,social:.9,sem:.85,rank:.38,coop:.4,research:.3,open:.7,cUS:.2,cCA:.85,act:{sport:.9,spec:.8,art:.5,career:.5,casual:.6},gothic:.7,rigor:.45,flight:.1,dorm:.95,maj:{stem:.5,biz:.7,design:.3,bio:.6,hum:.7}},
+ {n:'SUNY Geneseo',c:'제네시오',s:'NY',cost:5300,sel:1,size:'S',vibe:{metro:.05,college:.9,nature:.7,tech:.1},clim:'four',transit:.3,safety:.95,kor:.15,social:.7,sem:.85,rank:.45,coop:.3,research:.4,open:.7,cUS:.5,cCA:.15,act:{sport:.7,spec:.5,art:.6,career:.4,casual:.6},gothic:.5,rigor:.6,flight:.5,dorm:.8,maj:{stem:.6,biz:.6,design:.4,bio:.7,hum:.75}},
+ {n:'UNC Asheville',c:'애슈빌',s:'NC',cost:5700,sel:1,size:'S',vibe:{metro:.2,college:.7,nature:1,tech:.2},clim:'four',transit:.35,safety:.85,kor:.1,social:.6,sem:.9,rank:.4,coop:.3,research:.35,open:.8,cUS:.5,cCA:.15,act:{sport:.9,spec:.3,art:.9,career:.4,casual:.8},gothic:.3,rigor:.45,flight:.3,dorm:.6,maj:{stem:.5,biz:.5,design:.7,bio:.6,hum:.8}},
+ {n:'Truman State University',c:'커크스빌',s:'MO',cost:5000,sel:1,size:'S',vibe:{metro:.05,college:.9,nature:.4,tech:.1},clim:'four',transit:.2,safety:.95,kor:.1,social:.65,sem:.8,rank:.4,coop:.3,research:.4,open:.7,cUS:.5,cCA:.1,act:{sport:.6,spec:.5,art:.6,career:.45,casual:.6},gothic:.5,rigor:.6,flight:.1,dorm:.7,maj:{stem:.6,biz:.7,design:.4,bio:.6,hum:.7}},
+ {n:'York University',c:'토론토',s:'ON',cost:5500,sel:1,size:'L',vibe:{metro:.9,college:.3,nature:.3,tech:.5},clim:'four',transit:.85,safety:.7,kor:.75,social:.5,sem:.35,rank:.55,coop:.5,research:.6,open:.6,cUS:.35,cCA:.95,act:{sport:.5,spec:.4,art:.85,career:.65,casual:.85},gothic:.1,rigor:.55,flight:1,dorm:.3,maj:{stem:.6,biz:.9,design:.8,bio:.6,hum:.8}},
+ {n:'University of Ottawa',c:'오타와',s:'ON',cost:6600,sel:1,size:'L',vibe:{metro:.65,college:.5,nature:.6,tech:.5},clim:'four',transit:.75,safety:.9,kor:.3,social:.55,sem:.4,rank:.6,coop:.8,research:.7,open:.5,cUS:.35,cCA:.95,act:{sport:.6,spec:.4,art:.6,career:.8,casual:.7},gothic:.5,rigor:.6,flight:.4,dorm:.4,maj:{stem:.7,biz:.75,design:.4,bio:.8,hum:.85}},
 ];
 
 // ---------- 질문지 ----------
@@ -379,10 +384,7 @@ const Q = [
    {v:'L',ico:'🏛️',t:'대형 주립대',d:'학생 2만 명 이상. 방대한 전공, 활기찬 분위기'},
    {v:'M',ico:'🏫',t:'중형 사립대',d:'5천~1.5만 명. 적당한 규모와 체계적인 학생 지원'},
    {v:'S',ico:'🌳',t:'소규모 리버럴 아츠',d:'3천 명 이하. 교수님과 밀착 멘토링, 가족 같은 커뮤니티'}]},
- {id:'budget',part:4,type:'single',title:'연간 학비 + 생활비 예산은?',desc:'장학금 미포함 기준.',opts:[
-   {v:'value',ico:'💸',t:'가성비 중시',d:'연 4,000만~6,000만 원대. 캐나다 대학·미국 주립대 중심'},
-   {v:'standard',ico:'💳',t:'표준 유학 예산',d:'연 7,000만~9,000만 원대'},
-   {v:'unlimited',ico:'💎',t:'예산 제한 없음',d:'사립대·최상위권 포함 연 1억 원 이상 가능'}]},
+ {id:'budget',part:4,type:'money',title:'연간 학비 + 생활비 예산은?',desc:'학비+기숙사·식비 기준, 장학금 미포함. 끝까지 올리면 예산 제한 없음.',min:3000,max:15000,step:500,def:7000},
  {id:'grade',part:4,type:'single',title:'지금 성적대는 어디쯤?',desc:'내신·SAT·AP 등을 종합해서 대략. 추천 대학에 도전/적정/안정 표시가 붙어.',opts:[
    {v:3,ico:'🥇',t:'최상위권',d:'상위 3% 안, SAT 1500+'},
    {v:2,ico:'🥈',t:'상위권',d:'상위 10% 안, SAT 1350~1500'},
@@ -421,6 +423,7 @@ function render(){
   if (q.type === 'mbti') html += renderMbti(q);
   else if (q.type === 'balance') html += renderBalance(q);
   else if (q.type === 'scale') html += renderScale(q);
+  else if (q.type === 'money') html += renderMoney(q);
   else if (q.type === 'single' || q.type === 'multi' || q.type === 'rank') html += renderOptions(q);
   main.innerHTML = html;
   bind(q);
@@ -453,7 +456,7 @@ function renderIntro(){
     <div class="step"><span class="n">4</span><span class="s">학업 & 커리어 나침반<small>전공, Co-op·연구, OPT·PGWP</small></span></div>
     <div class="step"><span class="n">5</span><span class="s">현실 조건 & 가중치<small>규모, 예산, 성적, 1~3순위 가중치</small></span></div>
   </div>
-  <p class="hint">매칭률은 예산·국가·성적으로 먼저 걸러낸 뒤, 응답을 6개 요소별 벡터로 바꿔 대학 메타데이터 벡터와 코사인 유사도를 구하고, 네가 고른 가중치를 곱해 계산해. 샘플 데이터 기준이라 실제와 다를 수 있어.</p>`;
+  <p class="hint">매칭률은 예산·국가·성적으로 먼저 걸러낸 뒤, 응답을 6개 요소별 벡터로 바꿔 대학 메타데이터 벡터와 코사인 유사도를 구하고, 네가 고른 가중치를 곱해 계산해. 비용은 2025-26 각 대학 공식 학비·기숙사비를 USD 1,450원·CAD 1,000원으로 환산한 값이고, 분위기 지표는 추정치야.</p>`;
   document.getElementById('startBtn').onclick = () => { idx = 0; render(); };
 }
 
@@ -474,6 +477,23 @@ function renderScale(q){
     <input type="range" id="scaleInput" min="1" max="5" step="1" value="${v}" aria-label="${esc(q.title)}">
     <div class="ticks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
     <div class="val" id="scaleVal">${v}</div>
+  </div>`;
+}
+function budgetLabel(v){ return v >= BUDGET_MAX ? '제한 없음' : `연 ${manwon(v)}`; }
+function budgetCount(v){
+  const cap = v >= BUDGET_MAX ? Infinity : v;
+  const pool = UNIS.filter(u => A.goal === 'US' || A.goal === 'CA' ? REGIONS[u.s].k === A.goal : true);
+  const inB = pool.filter(u => u.cost <= cap);
+  const us = inB.filter(u => REGIONS[u.s].k === 'US').length, ca = inB.length - us;
+  return `이 예산이면 ${pool.length}개 중 <b>${inB.length}개</b> 대학이 들어와${A.goal === 'US' || A.goal === 'CA' ? '' : ` (미국 ${us} · 캐나다 ${ca})`}`;
+}
+function renderMoney(q){
+  const v = A[q.id] ?? q.def;
+  return `<div class="scale money">
+    <div class="val" id="moneyVal">${budgetLabel(v)}</div>
+    <input type="range" id="moneyInput" min="${q.min}" max="${q.max}" step="${q.step}" value="${v}" aria-label="${esc(q.title)}">
+    <div class="ticks"><span>3천만</span><span>6천만</span><span>9천만</span><span>1.2억</span><span>제한 없음</span></div>
+    <p class="hint" id="moneyHint">${budgetCount(v)}</p>
   </div>`;
 }
 function renderOptions(q){
@@ -498,6 +518,10 @@ function bind(q){
     const inp = document.getElementById('scaleInput');
     A[q.id] = A[q.id] ?? 3;
     inp.oninput = () => { A[q.id] = +inp.value; document.getElementById('scaleVal').textContent = inp.value; };
+  } else if (q.type === 'money'){
+    const inp = document.getElementById('moneyInput');
+    A[q.id] = A[q.id] ?? q.def;
+    inp.oninput = () => { A[q.id] = +inp.value; document.getElementById('moneyVal').textContent = budgetLabel(A[q.id]); document.getElementById('moneyHint').innerHTML = budgetCount(A[q.id]); };
   } else {
     main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       const raw = b.dataset.v; const o = q.opts.find(x => String(x.v) === raw); const v = o.v;
@@ -548,6 +572,14 @@ const COST_BINS = [4500, 6500, 8500, 11000];   // 만원/년
 
 // 학생 응답(가중치 문항 제외)을 6개 요소별 벡터로 변환. 대학 벡터(uniVectors)와 차원 순서가 1:1로 같다.
 // 0.5 = 중립, 1 = 강한 선호, 0 = 강한 비선호.
+// 예산: 슬라이더 값(만원). 최대값이면 제한 없음(Infinity)
+const BUDGET_MAX = 15000;
+function budgetCap(){ const b = A.budget ?? 7000; return b >= BUDGET_MAX ? Infinity : b; }
+function budgetVector(cap){
+  if (cap === Infinity) return [0.5, 0.65, 0.85, 0.9];
+  const center = cap * 0.8;
+  return COST_BINS.map(c => { const g = Math.exp(-(((c - center) / 3000) ** 2)); return c > cap ? g * 0.3 : g; });
+}
 function studentVectors(){
   const v = {};
   const mbti = A.mbti || {};
@@ -567,8 +599,8 @@ function studentVectors(){
   const majorVec = ["stem","biz","design","bio","hum"].map(m => majors.includes(m) ? 1 : explore ? 0.55 : 0.3);
   v.career = ["coop","research","open"].map(k => A.exp === k ? 1 : (k === "open" && explore ? 0.75 : 0.1))
     .concat([A.goal === "US" ? 1 : A.goal === "CA" ? 0.1 : 0.55, A.goal === "CA" ? 1 : A.goal === "US" ? 0.1 : 0.55], majorVec);
-  // ⑤ 가성비: 예산 구간 벡터 [~4,500 / ~6,500 / ~8,500 / 1억+]
-  v.cost = A.budget === "value" ? [1, 0.7, 0.15, 0] : A.budget === "standard" ? [0.7, 1, 0.7, 0.1] : [0.5, 0.65, 0.85, 0.9];
+  // ⑤ 가성비: 예산 상한(슬라이더)을 중심으로 구간 선호 곡선을 만든다 [~4,500 / ~6,500 / ~8,500 / 1억+]
+  v.cost = budgetVector(budgetCap());
   // ⑥ 캠퍼스 핏 [social, solo, seminar, lecture, rigor, chill, dorm, offCampus, sport, spec, art, career, casual, gothic, modern, S, M, L]
   let social = A.social === "A" ? 0.9 : 0.15;
   if (mbti[0] === "E") social = clamp(social + 0.1); if (mbti[0] === "I") social = clamp(social - 0.1);
@@ -618,7 +650,7 @@ function finalize(u, s){
   let num = 0, den = 0; for (const k in s){ num += w[k]*s[k]; den += w[k]; }
   const total = num/den - (POPULARITY[u.n] || 0);
   // 하드 필터
-  const cap = A.budget === "value" ? 6500 : A.budget === "standard" ? 9500 : Infinity;
+  const cap = budgetCap();
   const overBudget = u.cost > cap;
   const countryOk = A.goal === "return" || REGIONS[u.s].k === A.goal;
   const fit = u.sel > A.grade ? "reach" : u.sel === A.grade ? "match" : "safe";
@@ -656,6 +688,7 @@ function randomProfile(rand){
   for (const q of Q){
     if (q.type === "mbti"){ p.mbti = {0: pick(["E","I",undefined])}; continue; }
     if (q.type === "scale"){ p[q.id] = pick([1,2,3,4,5]); continue; }
+    if (q.type === "money"){ p[q.id] = pick([4000,5000,6000,7000,8000,9000,10000,12000,BUDGET_MAX]); continue; }
     if (q.type === "multi"){ const n = q.exact || pick([1,2,q.max]); p[q.id] = pickN(q.opts.map(o=>o.v), n); if (q.id === "climate" && p[q.id].includes("any")) p[q.id] = ["any"]; continue; }
     if (q.type === "rank"){ p[q.id] = pickN(q.opts.map(o=>o.v), 3); continue; }
     p[q.id] = pick(q.opts.map(o=>o.v));
@@ -752,8 +785,8 @@ function explain(r){
     if (worst[0] !== best[0]) add('career', worst[1], `${MAJOR_KO[worst[0]]}도 탄탄함 (${n100(worst[1])}/100)`, `${MAJOR_KO[worst[0]]} 전공은 약한 편 (${n100(worst[1])}/100)`);
   }
   // ⑤ 가성비
-  const cap = {value:6500, standard:9500, unlimited:Infinity}[A.budget];
-  add('cost', r.overBudget ? 0 : A.budget === 'unlimited' ? 0.7 : 1 - (u.cost/cap)*0.5, `연 ${manwon(u.cost)}(학비+생활비 추정)으로 예산 안에 들어옴`, `연 ${manwon(u.cost)}로 네 예산 상한(${manwon(cap)})을 넘어. 장학금 없이는 부담`);
+  const cap = budgetCap();
+  add('cost', r.overBudget ? 0 : cap === Infinity ? 0.7 : 1 - (u.cost/cap)*0.5, `연 ${manwon(u.cost)}(학비+생활비 추정)으로 예산 안에 들어옴`, `연 ${manwon(u.cost)}로 네 예산 상한(${manwon(cap)})을 넘어. 장학금 없이는 부담`);
   // ⑥ 캠퍼스 핏
   if (A.social === 'A') add('campus', u.social, `파티·스포츠·동아리로 북적이는 사교적 캠퍼스 (사회적 밀도 ${n100(u.social)}/100)`, `조용한 캠퍼스(${n100(u.social)}/100)라 사교 모임은 직접 만들어야`);
   else add('campus', 1-u.social, `차분한 분위기라 혼자만의 시간이 존중됨 (사회적 밀도 ${n100(u.social)}/100)`, `파티 문화가 강해(${n100(u.social)}/100) 내향형에겐 피로할 수 있음`);
@@ -809,7 +842,7 @@ function explainRegion(rg){
   else add(1-avg(u=>u.kor), `한국인이 적어 로컬 몰입에 좋은 지역 (한인 비중 ${n100(avg(u=>u.kor))}/100)`, `한인 비중이 높은 지역 (${n100(avg(u=>u.kor))}/100)`);
   if (A.flight === 'direct') add(mx(u=>u.flight), `인천 직항 공항이 있는 권역, 귀국이 편함`, `인천 직항이 없어 귀국 때 경유 필요`);
   if (A.transit === 'transit') add(avg(u=>u.transit), `대중교통 지수 평균 ${n100(avg(u=>u.transit))}/100, 차 없이 생활 가능`, `대중교통이 약해(${n100(avg(u=>u.transit))}/100) 자차가 필요한 지역`);
-  const cap = {value:6500, standard:9500, unlimited:Infinity}[A.budget];
+  const cap = budgetCap();
   const inBudget = all.filter(u => u.cost <= cap);
   const lo = Math.min(...all.map(u=>u.cost)), hi = Math.max(...all.map(u=>u.cost));
   add(inBudget.length ? 0.6 + 0.1*Math.min(inBudget.length,4) : 0, `예산 안 대학 ${inBudget.length}곳 (이 지역 연 ${manwon(lo)}${lo!==hi?`~${manwon(hi)}`:''})`, `이 지역 대학은 연 ${manwon(lo)}부터라 네 예산 상한(${manwon(cap)})을 넘어`);
@@ -825,7 +858,7 @@ function explainRegion(rg){
 // 복사용 텍스트 리포트: 화면에 보이는 지역·대학 설명을 전부 담는다
 function buildReport(pass, regions, considered){
   const L = [];
-  const budgetKo = {value:'가성비(~6,500만)',standard:'표준(~9,500만)',unlimited:'제한 없음'}[A.budget];
+  const budgetKo = budgetCap() === Infinity ? '제한 없음' : `연 ${manwon(budgetCap())} 이하`;
   const goalKo = {US:'미국만',CA:'캐나다만',return:'미국+캐나다'}[A.goal];
   L.push('[주부터 고르는 대학 매칭 결과]');
   L.push(`조건: ${goalKo} · 예산 ${budgetKo} · ${considered}개 대학 중 ${pass.length}개 통과`);
@@ -853,7 +886,7 @@ function buildReport(pass, regions, considered){
     L.push(`   → ${ex.fitLine}`);
     L.push('');
   });
-  L.push('비용은 국제학생 연간 학비+생활비 추정치(장학금 미포함), 샘플 데이터 기준.');
+  L.push('비용: 2025-26 국제학생 학비+필수비용+기숙사·식비(장학금 미포함), USD 1,450원·CAD 1,000원 환산. 캐나다는 인문·자연계 기준이라 공대·CS는 더 비쌈.');
   return L.join('\n');
 }
 
@@ -862,7 +895,7 @@ function renderResults(){
   document.getElementById('barFill').style.width = '100%';
   const {pass, regions, considered} = runMatch();
   const wChips = (A.weights||[]).map((k,i)=>`<span class="chip ${i===0?'w1':''}">${i+1}순위 <b>${FACTORS[k]}</b> ×${[1.5,1.3,1.1][i]}</span>`).join('');
-  const budgetKo = {value:'가성비(~6,500만)',standard:'표준(~9,500만)',unlimited:'제한 없음'}[A.budget];
+  const budgetKo = budgetCap() === Infinity ? '제한 없음' : `연 ${manwon(budgetCap())} 이하`;
   const goalKo = {US:'미국만',CA:'캐나다만',return:'미국+캐나다'}[A.goal];
   const regionHtml = regions.slice(0,3).map((rg,i)=>{
     const c = rg.info.k === 'US' ? 'var(--us)' : 'var(--ca)';
@@ -906,7 +939,7 @@ function renderResults(){
   </div>
   <section class="block"><h2>지역 TOP 3 <small>주(州)/도별 상위 2개 대학 평균</small></h2><div class="regions">${regionHtml}</div></section>
   <section class="block"><h2>대학 매칭 TOP ${Math.min(8,pass.length)} <small>파란 막대 = 네가 고른 가중치 요소</small></h2><div class="unis-list">${uniHtml}</div>
-    <p class="legend">도전/적정/안정은 네 성적대와 대학 입학 난이도를 비교한 표시. 비용은 국제학생 연간 학비+생활비 추정치(장학금 미포함)이며 샘플 데이터로 실제와 다를 수 있어.</p></section>
+    <p class="legend">도전/적정/안정은 네 성적대와 대학 입학 난이도를 비교한 표시. 비용은 2025-26 국제학생 학비+필수비용+기숙사·식비(장학금 미포함)를 USD 1,450원·CAD 1,000원으로 환산한 값. 캐나다는 인문·자연계 기준이라 공대·CS는 20~40% 더 비싸. 환율과 개인 생활비에 따라 달라져.</p></section>
   <div class="nav" style="position:static;background:none;padding-top:20px">
     <button class="btn" id="copyBtn" type="button">결과 복사</button>
     <button class="btn primary" id="againBtn" type="button">다시 하기</button>
