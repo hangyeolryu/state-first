@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주부터 고르는 대학 매칭</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 단일 다크 네온 테마. Layout: one phone-width column, sticky progress on top, sticky nav at bottom; results scroll.
+     배경은 깊은 남색 위에 보라·핑크 글로우, 강조는 보라→핑크 그라데이션, 보조 강조는 민트. */
+  --bg: #0b0f1e;
+  --card: #141a2e;
+  --card-2: #1a2138;
+  --ink: #eef1f8;
+  --muted: #9aa3bb;
+  --line: #273049;
+  --accent: #a78bfa;
+  --accent-ink: #ffffff;
+  --soft: #241e45;
+  --g1: #7c5cff;
+  --g2: #ff5fa2;
+  --g3: #2fd0c0;
+  --grad: linear-gradient(90deg, var(--g1), var(--g2));
+  --us: #7b9bf2;
+  --ca: #ff7a6e;
+  --good: #4bd28a;
+  --warn: #ffb14a;
+  --display: "Black Han Sans", "Noto Sans KR", system-ui, sans-serif;
+  --body: "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body);
+  font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(600px 420px at 8% -5%, rgba(124, 92, 255, .32), transparent 70%),
+    radial-gradient(520px 420px at 100% 100%, rgba(255, 95, 162, .22), transparent 70%),
+    var(--bg);
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+.shell { max-width: 540px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding: 0 16px; }
+.top { position: sticky; top: 0; z-index: 5; background: rgba(11, 15, 30, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 14px 0 10px; }
+.top .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; color: var(--muted); }
+.top .part { font-weight: 700; color: var(--accent); }
+.bar { height: 6px; background: var(--line); border-radius: 999px; margin-top: 8px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--g1), var(--g2), var(--g3)); border-radius: 999px; transition: width .35s ease; }
+main { flex: 1; padding: 8px 0 24px; }
+.nav { position: sticky; bottom: 0; background: linear-gradient(to top, rgba(11,15,30,.96) 70%, transparent); padding: 12px 0 18px; display: flex; gap: 10px; }
+.btn { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 14px 18px; font-weight: 700; flex: 1; transition: transform .08s ease, background .15s, box-shadow .15s; }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--grad); color: var(--accent-ink); border-color: transparent; flex: 2; box-shadow: 0 8px 24px rgba(124, 92, 255, .35); }
+.btn.primary:hover { box-shadow: 0 10px 28px rgba(255, 95, 162, .35); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.ghost { flex: 0 0 auto; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.q-head { margin: 10px 0 18px; }
+.q-head .kicker { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.q-head h2 { font-size: 24px; line-height: 1.3; font-weight: 700; }
+.q-head p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+
+.options { display: grid; gap: 10px; }
+.opt {
+  text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 16px;
+  padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; transition: border-color .15s, background .15s;
+}
+.opt .ico { font-size: 24px; line-height: 1.2; width: 32px; flex: 0 0 32px; text-align: center; }
+.opt .t { font-weight: 700; }
+.opt .d { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.opt[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+.opt .num { margin-left: auto; align-self: center; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; }
+
+.balance { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.balance .opt { flex-direction: column; min-height: 200px; padding: 18px 16px; align-items: flex-start; }
+.balance .opt .ico { font-size: 34px; width: auto; flex: none; text-align: left; }
+.balance .opt .tag { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .04em; }
+.vs { grid-column: 1 / -1; text-align: center; font-family: var(--display); font-size: 22px; color: var(--muted); margin: -4px 0; }
+@media (max-width: 380px) { .balance { grid-template-columns: 1fr; } .balance .opt { min-height: 0; } }
+
+.scale { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 20px 18px; }
+.scale .ends { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; color: var(--muted); }
+.scale .ends b { display: block; color: var(--ink); font-size: 14px; }
+.scale .ends > span:last-child { text-align: right; }
+.scale input { width: 100%; margin: 22px 0 6px; accent-color: var(--accent); }
+.scale .val { text-align: center; font-family: var(--display); font-size: 36px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 0 6px; }
+
+.mbti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mbti .pair { display: grid; gap: 6px; }
+.mbti .pair button { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 12px 0; font-weight: 700; font-size: 18px; }
+.mbti .pair button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+.skip { margin-top: 12px; background: none; border: none; color: var(--muted); text-decoration: underline; padding: 6px; }
+
+.hint { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+/* intro: 글래스 카드 한 장 안에 브랜드, 캐치프레이즈, 특징 3개, 그라데이션 CTA */
+.hero { margin: 28px 0 16px; padding: 28px 22px 24px; background: rgba(20, 26, 46, .72); border: 1px solid rgba(255,255,255,.08); border-radius: 24px; box-shadow: 0 30px 80px rgba(0,0,0,.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); text-align: center; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: .02em; font-size: 15px; }
+.brand .mark { width: 30px; height: 30px; border-radius: 9px; background: var(--grad); display: grid; place-items: center; font-family: var(--display); font-size: 13px; color: #fff; }
+.brand small { font-size: 10px; color: var(--muted); font-weight: 700; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; }
+.hero .pill { display: inline-block; margin: 22px 0 14px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #d9d0ff; background: rgba(124, 92, 255, .18); border: 1px solid rgba(124, 92, 255, .45); }
+.hero h1 { font-family: var(--display); font-size: 30px; line-height: 1.25; margin: 0 0 12px; font-weight: 400; }
+.hero h1 .grad { background: linear-gradient(90deg, #b39cff, #ff7cb6, #5fe3d3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p { color: var(--muted); margin: 0 auto 20px; max-width: 30em; font-size: 14px; }
+.feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 18px; }
+.feat { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; }
+.feat .ico { font-size: 22px; line-height: 1; }
+.feat b { display: block; font-size: 13px; margin-top: 6px; }
+.feat small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.hero .meta { font-size: 12px; color: var(--muted); margin-top: 12px; }
+.steps { display: grid; gap: 8px; margin: 0 0 8px; }
+.step { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.step .n { font-family: var(--display); color: var(--accent); font-size: 20px; width: 22px; }
+.step .s { font-size: 14px; }
+.step .s small { display: block; color: var(--muted); font-size: 12px; }
+@media (max-width: 380px) { .feats { grid-template-columns: 1fr; } .hero { padding: 24px 16px 20px; } .hero h1 { font-size: 26px; } }
+
+/* results */
+.res-head { padding: 18px 0 6px; }
+.res-head .eyebrow { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: .06em; }
+.res-head h1 { font-family: var(--display); font-size: 32px; line-height: 1.15; margin: 6px 0 8px; font-weight: 400; }
+.res-head p { color: var(--muted); margin: 0; font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
+.chip b { color: var(--ink); }
+.chip.w1 { border-color: var(--accent); color: var(--accent); }
+section.block { margin-top: 26px; }
+section.block > h2 { font-size: 18px; margin-bottom: 12px; display: flex; align-items: baseline; gap: 8px; }
+section.block > h2 small { font-size: 12px; color: var(--muted); font-weight: 400; }
+.regions { display: grid; gap: 10px; }
+.region { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: start; position: relative; overflow: hidden; }
+.region::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--c); }
+.region .name { font-weight: 700; font-size: 18px; }
+.region .name small { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+.region .pct { font-family: var(--display); font-size: 34px; line-height: 1; color: var(--c); font-variant-numeric: tabular-nums; grid-row: 1 / span 2; align-self: center; }
+.region .cities { font-size: 13px; color: var(--muted); }
+.region .why { grid-column: 1 / -1; font-size: 14px; margin-top: 6px; }
+.region .unis { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.region .unis b { color: var(--ink); font-weight: 500; }
+.flag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 6px; color: #fff; background: var(--c); vertical-align: middle; margin-right: 6px; }
+
+.unis-list { display: grid; gap: 10px; }
+.uni { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+.uni .head { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; }
+.uni .rank { font-family: var(--display); font-size: 20px; color: var(--muted); }
+.uni .name { font-weight: 700; font-size: 16px; }
+.uni .loc { font-size: 13px; color: var(--muted); }
+.uni .pct { font-family: var(--display); font-size: 28px; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1; }
+.badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
+.badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+.badge.reach { color: var(--ca); border-color: var(--ca); }
+.badge.match { color: var(--good); border-color: var(--good); }
+.badge.safe { color: var(--us); border-color: var(--us); }
+.badge.over { color: var(--warn); border-color: var(--warn); }
+.factors { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-top: 12px; }
+.f { font-size: 12px; color: var(--muted); display: grid; grid-template-columns: 64px 1fr 32px; gap: 8px; align-items: center; }
+.f .fb { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.f .fb i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .5s ease; }
+.f .fb.hi i { background: var(--us); }
+.f .fv { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.f .fl.hi { color: var(--us); font-weight: 700; }
+.why { font-size: 14px; margin: 14px 0 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.why-h { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .04em; margin-bottom: 6px; }
+.why-h.bad-h { color: var(--warn); margin-top: 10px; }
+.why ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.why ul + ul { margin-top: 6px; }
+.why li { position: relative; padding-left: 20px; font-size: 13.5px; line-height: 1.5; }
+.why li::before { position: absolute; left: 0; top: 0; font-weight: 700; }
+.why .good li::before { content: "✓"; color: var(--accent); }
+.why .bad li::before { content: "△"; color: var(--warn); }
+.region .why { grid-column: 1 / -1; margin-top: 10px; }
+.region .tag { grid-column: 1 / -1; font-size: 14px; margin-top: 6px; }
+.uni .fitline { margin-top: 10px; font-size: 12.5px; color: var(--muted); padding: 8px 10px; border-radius: 10px; background: var(--bg); border-left: 3px solid var(--line); }
+.uni .fitline.reach { border-left-color: var(--ca); }
+.uni .fitline.match { border-left-color: var(--good); }
+.uni .fitline.safe { border-left-color: var(--us); }
+.uni .meta { font-size: 12px; color: var(--muted); margin-top: 6px; }
+@media (max-width: 380px) { .factors { grid-template-columns: 1fr; } }
+.legend { font-size: 12px; color: var(--muted); margin-top: 10px; }
+.report { width: 100%; min-height: 260px; margin: 4px 0 24px; padding: 12px; font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; resize: vertical; }
+.toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.toast.show { opacity: 1; }
+.fade { animation: fade .3s ease; }
+@keyframes fade { from { opacity: .4; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top" id="top" hidden>
+    <div class="row"><span class="part" id="partLabel"></span><span id="countLabel"></span></div>
+    <div class="bar"><i id="barFill"></i></div>
+  </header>
+  <main id="main"></main>
+  <footer class="nav" id="nav" hidden>
+    <button class="btn ghost" id="backBtn" type="button">이전</button>
+    <button class="btn primary" id="nextBtn" type="button">다음</button>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// ---------- 데이터: 주/도 정보 ----------
+const REGIONS = {
+  CA:{ko:'캘리포니아',k:'US',tag:'연중 햇살과 테크 생태계, 한인 인프라가 가장 두터운 주'},
+  WA:{ko:'워싱턴',k:'US',tag:'비 오는 온화한 날씨, 바다와 산이 가까운 테크 도시'},
+  MI:{ko:'미시간',k:'US',tag:'사계절이 또렷한 칼리지 타운, 대학 스포츠의 성지'},
+  NC:{ko:'노스캐롤라이나',k:'US',tag:'걸어다닐 수 있는 안전한 칼리지 타운과 리서치 트라이앵글'},
+  TX:{ko:'텍사스',k:'US',tag:'뜨거운 햇살, 스타트업과 라이브 음악이 넘치는 오스틴'},
+  NY:{ko:'뉴욕',k:'US',tag:'밤에도 불이 꺼지지 않는 메트로폴리탄, 지하철로 어디든'},
+  MA:{ko:'매사추세츠',k:'US',tag:'눈 내리는 겨울, 대학 밀도 세계 1위의 보스턴'},
+  CO:{ko:'콜로라도',k:'US',tag:'로키산맥 하이킹과 스키, 아웃도어 중심의 생활'},
+  GA:{ko:'조지아',k:'US',tag:'온화한 남부 기후, 애틀랜타의 빅테크 지사와 스타트업'},
+  FL:{ko:'플로리다',k:'US',tag:'1년 내내 따뜻한 날씨, 가성비 좋은 대형 주립대'},
+  IL:{ko:'일리노이',k:'US',tag:'시카고의 대도시 문화와 옥수수밭 한가운데 칼리지 타운'},
+  PA:{ko:'펜실베이니아',k:'US',tag:'역사 깊은 도시 필라델피아와 미식축구에 미친 칼리지 타운'},
+  IN:{ko:'인디애나',k:'US',tag:'조용하고 안전한 칼리지 타운, 공학 중심 가성비 주립대'},
+  WI:{ko:'위스콘신',k:'US',tag:'호수 위의 칼리지 타운, 추운 겨울과 뜨거운 응원 문화'},
+  AZ:{ko:'애리조나',k:'US',tag:'사막의 햇살, 대형 캠퍼스와 저렴한 생활비'},
+  ON:{ko:'온타리오',k:'CA',tag:'토론토 메트로폴리탄과 워털루 Co-op 허브, PGWP 유리'},
+  BC:{ko:'브리티시컬럼비아',k:'CA',tag:'바다와 산을 품은 밴쿠버, 온화한 날씨와 아웃도어'},
+  QC:{ko:'퀘벡',k:'CA',tag:'프랑스어가 공존하는 몬트리올, 유럽 감성과 낮은 생활비'},
+  AB:{ko:'앨버타',k:'CA',tag:'로키산맥 옆, 가장 낮은 학비와 이민 가산점'},
+  NS:{ko:'노바스코샤',k:'CA',tag:'대서양 항구 도시 핼리팩스, 소규모 커뮤니티와 저렴한 생활'},
+  MN:{ko:'미네소타',k:'US',tag:'호수의 도시 미니애폴리스, 추운 겨울과 북유럽 감성의 대도시'},
+  OH:{ko:'오하이오',k:'US',tag:'미식축구 열기와 중서부 대도시, 저렴한 생활비'},
+  VA:{ko:'버지니아',k:'US',tag:'블루리지 산맥 속 공대 칼리지 타운, 워싱턴 DC 근접'},
+  UT:{ko:'유타',k:'US',tag:'세계적인 스키 슬로프 옆, 게임·그래픽 산업 강세'},
+  OR:{ko:'오리건',k:'US',tag:'비 오는 온화한 숲, 러닝과 나이키의 고향'},
+  MD:{ko:'메릴랜드',k:'US',tag:'워싱턴 DC 지하철권, 정부·정책·사이버보안 인턴십'},
+  IA:{ko:'아이오와',k:'US',tag:'옥수수밭 한가운데 조용한 칼리지 타운, 최저 수준 학비'},
+  MB:{ko:'매니토바',k:'CA',tag:'가장 추운 겨울, 가장 쉬운 이민 경로와 최저 생활비'},
+  NL:{ko:'뉴펀들랜드',k:'CA',tag:'대서양 끝 항구 도시 세인트존스, 캐나다 최저 수준 학비'},
+  SK:{ko:'서스캐처원',k:'CA',tag:'프레리의 넓은 하늘, 농업·바이오 연구와 이민 가산점'},
+  NB:{ko:'뉴브런즈윅',k:'CA',tag:'강가의 작은 주도 프레더릭턴, 사이버보안과 소규모 커뮤니티'},
+  MO:{ko:'미주리',k:'US',tag:'미국 한가운데 조용한 소도시, 공립 리버럴 아츠의 가성비'},
+};
+
+// ---------- 데이터: 대학 (수치는 0~1 상대 지표, 비용은 연간 만원·장학금 미포함 추정치) ----------
+// vibe: metro/college/nature/tech, clim: sun/four/mild, size: L(2만+)/M(5천~1.5만)/S(3천 이하)
+const UNIS = [
+ {n:'UC Berkeley',c:'버클리',s:'CA',cost:10000,sel:3,size:'L',vibe:{metro:.7,college:.5,nature:.5,tech:.95},clim:'sun',transit:.8,safety:.45,kor:.85,social:.6,sem:.3,rank:.95,coop:.3,research:.95,open:.4,cUS:.95,cCA:.3,act:{sport:.6,spec:.7,art:.7,career:.95,casual:.7},gothic:.45,rigor:0.95,flight:1,dorm:0.4,maj:{stem:.95,biz:.85,design:.5,bio:.9,hum:.85}},
+ {n:'UCLA',c:'로스앤젤레스',s:'CA',cost:10000,sel:3,size:'L',vibe:{metro:.85,college:.5,nature:.6,tech:.6},clim:'sun',transit:.45,safety:.6,kor:.95,social:.85,sem:.3,rank:.9,coop:.3,research:.9,open:.4,cUS:.85,cCA:.3,act:{sport:.8,spec:.9,art:.9,career:.7,casual:.85},gothic:.5,rigor:0.85,flight:1,dorm:0.5,maj:{stem:.8,biz:.75,design:.85,bio:.9,hum:.8}},
+ {n:'Stanford',c:'팰로앨토',s:'CA',cost:12300,sel:3,size:'M',vibe:{metro:.4,college:.6,nature:.6,tech:1},clim:'sun',transit:.5,safety:.85,kor:.6,social:.6,sem:.75,rank:1,coop:.3,research:1,open:.7,cUS:1,cCA:.3,act:{sport:.8,spec:.7,art:.6,career:1,casual:.6},gothic:.5,rigor:0.9,flight:1,dorm:0.95,maj:{stem:1,biz:.9,design:.8,bio:.95,hum:.85}},
+ {n:'Pomona College',c:'클레어몬트',s:'CA',cost:11600,sel:3,size:'S',vibe:{metro:.3,college:.8,nature:.6,tech:.3},clim:'sun',transit:.35,safety:.9,kor:.5,social:.5,sem:1,rank:.75,coop:.2,research:.6,open:.9,cUS:.65,cCA:.2,act:{sport:.6,spec:.3,art:.8,career:.5,casual:.8},gothic:.4,rigor:0.8,flight:0.9,dorm:0.95,maj:{stem:.6,biz:.4,design:.6,bio:.7,hum:.95}},
+ {n:'University of Washington',c:'시애틀',s:'WA',cost:8500,sel:2,size:'L',vibe:{metro:.75,college:.5,nature:.9,tech:.95},clim:'mild',transit:.75,safety:.6,kor:.75,social:.55,sem:.3,rank:.8,coop:.4,research:.9,open:.4,cUS:.85,cCA:.4,act:{sport:.8,spec:.7,art:.7,career:.85,casual:.75},gothic:.75,rigor:0.75,flight:1,dorm:0.45,maj:{stem:.95,biz:.75,design:.6,bio:.9,hum:.7}},
+ {n:'University of Michigan',c:'앤아버',s:'MI',cost:10500,sel:2,size:'L',vibe:{metro:.3,college:1,nature:.5,tech:.5},clim:'four',transit:.6,safety:.85,kor:.65,social:.85,sem:.35,rank:.88,coop:.4,research:.9,open:.5,cUS:.85,cCA:.3,act:{sport:.8,spec:1,art:.7,career:.8,casual:.75},gothic:.6,rigor:0.85,flight:0.6,dorm:0.6,maj:{stem:.9,biz:.95,design:.65,bio:.85,hum:.85}},
+ {n:'UNC Chapel Hill',c:'채플힐',s:'NC',cost:7500,sel:2,size:'L',vibe:{metro:.2,college:1,nature:.6,tech:.5},clim:'four',transit:.5,safety:.9,kor:.35,social:.8,sem:.4,rank:.75,coop:.3,research:.8,open:.5,cUS:.7,cCA:.2,act:{sport:.7,spec:1,art:.6,career:.6,casual:.8},gothic:.55,rigor:0.7,flight:0.3,dorm:0.6,maj:{stem:.6,biz:.8,design:.4,bio:.85,hum:.8}},
+ {n:'UT Austin',c:'오스틴',s:'TX',cost:7800,sel:2,size:'L',vibe:{metro:.65,college:.6,nature:.5,tech:.9},clim:'sun',transit:.5,safety:.6,kor:.55,social:.9,sem:.3,rank:.8,coop:.4,research:.85,open:.4,cUS:.85,cCA:.2,act:{sport:.7,spec:.95,art:.9,career:.85,casual:.85},gothic:.4,rigor:0.75,flight:0.5,dorm:0.4,maj:{stem:.9,biz:.9,design:.6,bio:.7,hum:.7}},
+ {n:'Rice University',c:'휴스턴',s:'TX',cost:10700,sel:3,size:'M',vibe:{metro:.7,college:.5,nature:.3,tech:.6},clim:'sun',transit:.4,safety:.7,kor:.5,social:.6,sem:.8,rank:.85,coop:.3,research:.9,open:.6,cUS:.8,cCA:.2,act:{sport:.5,spec:.4,art:.6,career:.75,casual:.8},gothic:.6,rigor:0.85,flight:0.5,dorm:0.95,maj:{stem:.95,biz:.7,design:.6,bio:.9,hum:.7}},
+ {n:'NYU',c:'뉴욕',s:'NY',cost:12000,sel:2,size:'L',vibe:{metro:1,college:.1,nature:.1,tech:.7},clim:'four',transit:1,safety:.6,kor:.9,social:.6,sem:.5,rank:.82,coop:.5,research:.7,open:.6,cUS:.9,cCA:.3,act:{sport:.3,spec:.2,art:1,career:.85,casual:.9},gothic:.2,rigor:0.8,flight:1,dorm:0.4,maj:{stem:.7,biz:.95,design:.95,bio:.7,hum:.85}},
+ {n:'Columbia University',c:'뉴욕',s:'NY',cost:12500,sel:3,size:'M',vibe:{metro:1,college:.3,nature:.1,tech:.6},clim:'four',transit:1,safety:.6,kor:.7,social:.5,sem:.7,rank:.97,coop:.3,research:.95,open:.5,cUS:.95,cCA:.3,act:{sport:.4,spec:.3,art:.85,career:.9,casual:.8},gothic:.7,rigor:0.95,flight:1,dorm:0.8,maj:{stem:.85,biz:.9,design:.6,bio:.9,hum:.95}},
+ {n:'MIT',c:'케임브리지',s:'MA',cost:11500,sel:3,size:'M',vibe:{metro:.8,college:.5,nature:.3,tech:1},clim:'four',transit:.9,safety:.75,kor:.5,social:.45,sem:.6,rank:1,coop:.5,research:1,open:.5,cUS:1,cCA:.3,act:{sport:.5,spec:.2,art:.6,career:1,casual:.6},gothic:.3,rigor:1,flight:0.6,dorm:0.85,maj:{stem:1,biz:.85,design:.7,bio:.95,hum:.5}},
+ {n:'Northeastern University',c:'보스턴',s:'MA',cost:12000,sel:2,size:'L',vibe:{metro:.9,college:.4,nature:.3,tech:.85},clim:'four',transit:.9,safety:.7,kor:.5,social:.6,sem:.5,rank:.7,coop:1,research:.6,open:.5,cUS:.85,cCA:.3,act:{sport:.5,spec:.4,art:.6,career:.95,casual:.75},gothic:.2,rigor:0.7,flight:0.6,dorm:0.5,maj:{stem:.85,biz:.9,design:.7,bio:.75,hum:.6}},
+ {n:'Williams College',c:'윌리엄스타운',s:'MA',cost:11800,sel:3,size:'S',vibe:{metro:.05,college:.8,nature:.9,tech:.1},clim:'four',transit:.2,safety:.95,kor:.3,social:.55,sem:1,rank:.78,coop:.2,research:.6,open:.9,cUS:.7,cCA:.2,act:{sport:.8,spec:.4,art:.8,career:.5,casual:.6},gothic:.7,rigor:0.85,flight:0.2,dorm:1,maj:{stem:.6,biz:.5,design:.6,bio:.7,hum:1}},
+ {n:'CU Boulder',c:'볼더',s:'CO',cost:8000,sel:1,size:'L',vibe:{metro:.3,college:.8,nature:1,tech:.6},clim:'four',transit:.5,safety:.8,kor:.25,social:.8,sem:.3,rank:.6,coop:.4,research:.7,open:.5,cUS:.65,cCA:.2,act:{sport:1,spec:.7,art:.6,career:.6,casual:.7},gothic:.3,rigor:0.6,flight:0.3,dorm:0.45,maj:{stem:.8,biz:.7,design:.5,bio:.7,hum:.6}},
+ {n:'Georgia Tech',c:'애틀랜타',s:'GA',cost:7000,sel:2,size:'L',vibe:{metro:.8,college:.4,nature:.3,tech:.9},clim:'sun',transit:.6,safety:.5,kor:.6,social:.5,sem:.3,rank:.8,coop:.9,research:.85,open:.3,cUS:.9,cCA:.2,act:{sport:.6,spec:.7,art:.4,career:.95,casual:.6},gothic:.3,rigor:0.9,flight:1,dorm:0.5,maj:{stem:1,biz:.75,design:.6,bio:.7,hum:.3}},
+ {n:'University of Florida',c:'게인즈빌',s:'FL',cost:5800,sel:1,size:'L',vibe:{metro:.2,college:1,nature:.6,tech:.4},clim:'sun',transit:.5,safety:.75,kor:.3,social:.9,sem:.3,rank:.65,coop:.4,research:.75,open:.4,cUS:.65,cCA:.15,act:{sport:.8,spec:1,art:.5,career:.6,casual:.8},gothic:.55,rigor:0.6,flight:0.2,dorm:0.4,maj:{stem:.75,biz:.75,design:.5,bio:.8,hum:.6}},
+ {n:'UIUC',c:'어배너샴페인',s:'IL',cost:7600,sel:2,size:'L',vibe:{metro:.1,college:1,nature:.3,tech:.7},clim:'four',transit:.6,safety:.8,kor:.7,social:.7,sem:.3,rank:.78,coop:.5,research:.9,open:.4,cUS:.85,cCA:.2,act:{sport:.6,spec:.8,art:.6,career:.85,casual:.7},gothic:.5,rigor:0.8,flight:0.4,dorm:0.5,maj:{stem:1,biz:.8,design:.5,bio:.7,hum:.6}},
+ {n:'University of Chicago',c:'시카고',s:'IL',cost:12300,sel:3,size:'M',vibe:{metro:.95,college:.4,nature:.2,tech:.5},clim:'four',transit:.85,safety:.5,kor:.5,social:.35,sem:.85,rank:.95,coop:.2,research:1,open:.6,cUS:.9,cCA:.3,act:{sport:.3,spec:.2,art:.7,career:.8,casual:.7},gothic:1,rigor:1,flight:1,dorm:0.7,maj:{stem:.85,biz:.95,design:.4,bio:.85,hum:1}},
+ {n:'Penn State',c:'스테이트칼리지',s:'PA',cost:7800,sel:1,size:'L',vibe:{metro:.1,college:1,nature:.6,tech:.3},clim:'four',transit:.5,safety:.85,kor:.4,social:1,sem:.25,rank:.65,coop:.5,research:.7,open:.5,cUS:.7,cCA:.2,act:{sport:.7,spec:1,art:.5,career:.6,casual:.8},gothic:.5,rigor:0.6,flight:0.3,dorm:0.5,maj:{stem:.8,biz:.8,design:.5,bio:.65,hum:.6}},
+ {n:'Drexel University',c:'필라델피아',s:'PA',cost:10700,sel:1,size:'M',vibe:{metro:.9,college:.3,nature:.2,tech:.6},clim:'four',transit:.85,safety:.5,kor:.45,social:.5,sem:.5,rank:.5,coop:1,research:.5,open:.4,cUS:.75,cCA:.2,act:{sport:.4,spec:.3,art:.7,career:.9,casual:.7},gothic:.3,rigor:0.65,flight:0.5,dorm:0.4,maj:{stem:.8,biz:.8,design:.85,bio:.7,hum:.4}},
+ {n:'Purdue University',c:'웨스트라피엣',s:'IN',cost:6300,sel:1,size:'L',vibe:{metro:.1,college:.9,nature:.3,tech:.6},clim:'four',transit:.6,safety:.9,kor:.6,social:.65,sem:.3,rank:.7,coop:.85,research:.8,open:.3,cUS:.8,cCA:.2,act:{sport:.6,spec:.8,art:.4,career:.85,casual:.6},gothic:.4,rigor:0.8,flight:0.4,dorm:0.55,maj:{stem:1,biz:.7,design:.4,bio:.6,hum:.3}},
+ {n:'UW–Madison',c:'매디슨',s:'WI',cost:7800,sel:1,size:'L',vibe:{metro:.3,college:1,nature:.7,tech:.4},clim:'four',transit:.7,safety:.85,kor:.5,social:.95,sem:.3,rank:.75,coop:.4,research:.85,open:.5,cUS:.75,cCA:.2,act:{sport:.8,spec:1,art:.6,career:.65,casual:.8},gothic:.55,rigor:0.7,flight:0.3,dorm:0.5,maj:{stem:.8,biz:.8,design:.5,bio:.85,hum:.7}},
+ {n:'Arizona State',c:'템피',s:'AZ',cost:6700,sel:1,size:'L',vibe:{metro:.6,college:.7,nature:.6,tech:.6},clim:'sun',transit:.55,safety:.6,kor:.4,social:.9,sem:.25,rank:.55,coop:.5,research:.65,open:.6,cUS:.65,cCA:.15,act:{sport:.8,spec:.8,art:.6,career:.65,casual:.8},gothic:.1,rigor:0.55,flight:0.3,dorm:0.4,maj:{stem:.75,biz:.8,design:.7,bio:.6,hum:.6}},
+ {n:'University of Toronto',c:'토론토',s:'ON',cost:8600,sel:2,size:'L',vibe:{metro:1,college:.3,nature:.3,tech:.8},clim:'four',transit:.95,safety:.8,kor:.9,social:.4,sem:.3,rank:.88,coop:.5,research:.9,open:.5,cUS:.5,cCA:1,act:{sport:.4,spec:.3,art:.8,career:.8,casual:.85},gothic:.85,rigor:0.9,flight:1,dorm:0.35,maj:{stem:.9,biz:.9,design:.6,bio:.9,hum:.85}},
+ {n:'University of Waterloo',c:'워털루',s:'ON',cost:7300,sel:2,size:'L',vibe:{metro:.2,college:.9,nature:.4,tech:.9},clim:'four',transit:.6,safety:.9,kor:.5,social:.4,sem:.3,rank:.75,coop:1,research:.7,open:.3,cUS:.75,cCA:1,act:{sport:.4,spec:.3,art:.3,career:1,casual:.6},gothic:.15,rigor:0.9,flight:0.8,dorm:0.4,maj:{stem:1,biz:.7,design:.4,bio:.6,hum:.3}},
+ {n:'Western University',c:'런던(온타리오)',s:'ON',cost:6300,sel:1,size:'L',vibe:{metro:.3,college:.9,nature:.5,tech:.3},clim:'four',transit:.55,safety:.9,kor:.4,social:.95,sem:.4,rank:.6,coop:.5,research:.6,open:.5,cUS:.4,cCA:.95,act:{sport:.7,spec:.8,art:.5,career:.6,casual:.8},gothic:.8,rigor:0.6,flight:0.6,dorm:0.6,maj:{stem:.6,biz:.95,design:.4,bio:.7,hum:.7}},
+ {n:'McMaster University',c:'해밀턴',s:'ON',cost:6300,sel:1,size:'L',vibe:{metro:.4,college:.7,nature:.6,tech:.4},clim:'four',transit:.6,safety:.75,kor:.4,social:.6,sem:.5,rank:.65,coop:.6,research:.8,open:.4,cUS:.4,cCA:.95,act:{sport:.6,spec:.5,art:.4,career:.6,casual:.7},gothic:.6,rigor:0.75,flight:0.7,dorm:0.45,maj:{stem:.8,biz:.7,design:.3,bio:1,hum:.6}},
+ {n:'Queen’s University',c:'킹스턴',s:'ON',cost:6700,sel:1,size:'L',vibe:{metro:.2,college:1,nature:.6,tech:.3},clim:'four',transit:.5,safety:.95,kor:.3,social:.9,sem:.45,rank:.65,coop:.4,research:.6,open:.5,cUS:.4,cCA:.95,act:{sport:.7,spec:.7,art:.6,career:.6,casual:.8},gothic:.9,rigor:0.7,flight:0.5,dorm:0.7,maj:{stem:.6,biz:.9,design:.4,bio:.7,hum:.7}},
+ {n:'UBC',c:'밴쿠버',s:'BC',cost:6900,sel:2,size:'L',vibe:{metro:.7,college:.5,nature:1,tech:.6},clim:'mild',transit:.85,safety:.8,kor:.85,social:.5,sem:.3,rank:.85,coop:.7,research:.85,open:.5,cUS:.5,cCA:1,act:{sport:1,spec:.4,art:.7,career:.7,casual:.85},gothic:.4,rigor:0.8,flight:1,dorm:0.45,maj:{stem:.85,biz:.85,design:.6,bio:.85,hum:.8}},
+ {n:'Simon Fraser University',c:'버나비',s:'BC',cost:5500,sel:1,size:'L',vibe:{metro:.6,college:.5,nature:.9,tech:.6},clim:'mild',transit:.8,safety:.8,kor:.7,social:.4,sem:.4,rank:.55,coop:.9,research:.6,open:.5,cUS:.4,cCA:.95,act:{sport:.8,spec:.3,art:.6,career:.7,casual:.8},gothic:.05,rigor:0.65,flight:1,dorm:0.3,maj:{stem:.75,biz:.8,design:.75,bio:.6,hum:.6}},
+ {n:'University of Victoria',c:'빅토리아',s:'BC',cost:4900,sel:1,size:'M',vibe:{metro:.2,college:.7,nature:1,tech:.3},clim:'mild',transit:.6,safety:.9,kor:.3,social:.5,sem:.5,rank:.5,coop:.9,research:.55,open:.6,cUS:.3,cCA:.9,act:{sport:.9,spec:.3,art:.6,career:.55,casual:.8},gothic:.2,rigor:0.55,flight:0.8,dorm:0.4,maj:{stem:.65,biz:.65,design:.5,bio:.7,hum:.7}},
+ {n:'McGill University',c:'몬트리올',s:'QC',cost:7600,sel:2,size:'L',vibe:{metro:.9,college:.5,nature:.4,tech:.6},clim:'four',transit:.9,safety:.8,kor:.4,social:.7,sem:.35,rank:.85,coop:.3,research:.9,open:.5,cUS:.55,cCA:.8,act:{sport:.5,spec:.4,art:.9,career:.6,casual:.9},gothic:.8,rigor:0.85,flight:0.6,dorm:0.35,maj:{stem:.85,biz:.85,design:.6,bio:.9,hum:.9}},
+ {n:'University of Alberta',c:'에드먼턴',s:'AB',cost:5000,sel:1,size:'L',vibe:{metro:.5,college:.6,nature:.8,tech:.5},clim:'four',transit:.65,safety:.7,kor:.35,social:.6,sem:.3,rank:.65,coop:.6,research:.8,open:.4,cUS:.35,cCA:.95,act:{sport:.8,spec:.6,art:.5,career:.6,casual:.65},gothic:.3,rigor:0.65,flight:0.3,dorm:0.4,maj:{stem:.85,biz:.7,design:.4,bio:.85,hum:.6}},
+ {n:'University of Calgary',c:'캘거리',s:'AB',cost:4600,sel:1,size:'L',vibe:{metro:.5,college:.5,nature:.95,tech:.5},clim:'four',transit:.65,safety:.75,kor:.3,social:.55,sem:.35,rank:.55,coop:.7,research:.65,open:.4,cUS:.35,cCA:.95,act:{sport:1,spec:.5,art:.4,career:.65,casual:.6},gothic:.1,rigor:0.6,flight:0.3,dorm:0.4,maj:{stem:.8,biz:.75,design:.4,bio:.7,hum:.5}},
+ {n:'Dalhousie University',c:'핼리팩스',s:'NS',cost:4500,sel:1,size:'M',vibe:{metro:.3,college:.8,nature:.9,tech:.2},clim:'four',transit:.5,safety:.85,kor:.15,social:.7,sem:.5,rank:.5,coop:.7,research:.6,open:.5,cUS:.3,cCA:.95,act:{sport:.8,spec:.4,art:.6,career:.5,casual:.75},gothic:.5,rigor:0.55,flight:0.1,dorm:0.5,maj:{stem:.6,biz:.6,design:.4,bio:.75,hum:.6}},
+ {n:'University of Minnesota',c:'미니애폴리스',s:'MN',cost:7600,sel:1,size:'L',vibe:{metro:.7,college:.5,nature:.6,tech:.5},clim:'four',transit:.75,safety:.6,kor:.45,social:.7,sem:.3,rank:.68,coop:.5,research:.8,open:.5,cUS:.7,cCA:.3,act:{sport:.7,spec:.8,art:.7,career:.65,casual:.75},gothic:.5,rigor:.7,flight:.3,dorm:.45,maj:{stem:.8,biz:.8,design:.6,bio:.8,hum:.65}},
+ {n:'Ohio State',c:'콜럼버스',s:'OH',cost:7800,sel:1,size:'L',vibe:{metro:.55,college:.8,nature:.3,tech:.4},clim:'four',transit:.5,safety:.7,kor:.4,social:1,sem:.25,rank:.65,coop:.5,research:.75,open:.5,cUS:.7,cCA:.2,act:{sport:.7,spec:1,art:.5,career:.65,casual:.8},gothic:.4,rigor:.6,flight:.3,dorm:.5,maj:{stem:.75,biz:.8,design:.5,bio:.75,hum:.6}},
+ {n:'Virginia Tech',c:'블랙스버그',s:'VA',cost:7200,sel:1,size:'L',vibe:{metro:.1,college:.95,nature:.9,tech:.5},clim:'four',transit:.4,safety:.95,kor:.3,social:.8,sem:.3,rank:.62,coop:.7,research:.7,open:.3,cUS:.75,cCA:.2,act:{sport:.9,spec:.9,art:.4,career:.7,casual:.6},gothic:.6,rigor:.7,flight:.3,dorm:.55,maj:{stem:.9,biz:.7,design:.5,bio:.6,hum:.4}},
+ {n:'University of Utah',c:'솔트레이크시티',s:'UT',cost:6500,sel:1,size:'L',vibe:{metro:.5,college:.5,nature:1,tech:.6},clim:'four',transit:.6,safety:.8,kor:.25,social:.5,sem:.3,rank:.55,coop:.5,research:.7,open:.5,cUS:.65,cCA:.2,act:{sport:1,spec:.6,art:.5,career:.65,casual:.6},gothic:.2,rigor:.55,flight:.2,dorm:.3,maj:{stem:.8,biz:.65,design:.85,bio:.7,hum:.5}},
+ {n:'University of Oregon',c:'유진',s:'OR',cost:7400,sel:1,size:'L',vibe:{metro:.2,college:.9,nature:.95,tech:.3},clim:'mild',transit:.6,safety:.8,kor:.3,social:.75,sem:.35,rank:.5,coop:.3,research:.55,open:.6,cUS:.55,cCA:.3,act:{sport:.9,spec:.9,art:.7,career:.4,casual:.8},gothic:.4,rigor:.45,flight:.2,dorm:.4,maj:{stem:.5,biz:.7,design:.7,bio:.5,hum:.7}},
+ {n:'University of Maryland',c:'칼리지파크',s:'MD',cost:8300,sel:2,size:'L',vibe:{metro:.7,college:.7,nature:.3,tech:.7},clim:'four',transit:.8,safety:.55,kor:.6,social:.7,sem:.3,rank:.72,coop:.6,research:.8,open:.5,cUS:.8,cCA:.2,act:{sport:.6,spec:.8,art:.6,career:.85,casual:.7},gothic:.5,rigor:.7,flight:1,dorm:.5,maj:{stem:.85,biz:.8,design:.5,bio:.75,hum:.7}},
+ {n:'NC State',c:'롤리',s:'NC',cost:7200,sel:1,size:'L',vibe:{metro:.5,college:.6,nature:.5,tech:.8},clim:'four',transit:.5,safety:.75,kor:.35,social:.6,sem:.3,rank:.6,coop:.8,research:.7,open:.3,cUS:.75,cCA:.2,act:{sport:.6,spec:.7,art:.4,career:.8,casual:.6},gothic:.3,rigor:.65,flight:.3,dorm:.4,maj:{stem:.9,biz:.6,design:.7,bio:.6,hum:.4}},
+ {n:'University of Pittsburgh',c:'피츠버그',s:'PA',cost:8000,sel:1,size:'L',vibe:{metro:.7,college:.5,nature:.4,tech:.6},clim:'four',transit:.7,safety:.6,kor:.35,social:.65,sem:.35,rank:.65,coop:.5,research:.85,open:.5,cUS:.7,cCA:.2,act:{sport:.5,spec:.7,art:.6,career:.7,casual:.75},gothic:.9,rigor:.65,flight:.3,dorm:.45,maj:{stem:.75,biz:.7,design:.4,bio:.95,hum:.65}},
+ {n:'University of Arizona',c:'투손',s:'AZ',cost:6300,sel:1,size:'L',vibe:{metro:.4,college:.8,nature:.8,tech:.4},clim:'sun',transit:.4,safety:.6,kor:.25,social:.8,sem:.3,rank:.5,coop:.4,research:.7,open:.5,cUS:.55,cCA:.15,act:{sport:.8,spec:.8,art:.5,career:.5,casual:.7},gothic:.2,rigor:.45,flight:.2,dorm:.4,maj:{stem:.7,biz:.6,design:.5,bio:.7,hum:.55}},
+ {n:'Stony Brook (SUNY)',c:'스토니브룩',s:'NY',cost:6800,sel:1,size:'L',vibe:{metro:.4,college:.5,nature:.5,tech:.5},clim:'four',transit:.5,safety:.8,kor:.7,social:.4,sem:.3,rank:.6,coop:.4,research:.8,open:.4,cUS:.7,cCA:.2,act:{sport:.5,spec:.4,art:.5,career:.7,casual:.6},gothic:.1,rigor:.7,flight:.9,dorm:.5,maj:{stem:.9,biz:.6,design:.4,bio:.85,hum:.5}},
+ {n:'Texas A&M',c:'칼리지스테이션',s:'TX',cost:6900,sel:1,size:'L',vibe:{metro:.1,college:1,nature:.3,tech:.4},clim:'sun',transit:.4,safety:.9,kor:.3,social:1,sem:.25,rank:.62,coop:.6,research:.75,open:.3,cUS:.75,cCA:.15,act:{sport:.7,spec:1,art:.3,career:.7,casual:.7},gothic:.4,rigor:.6,flight:.5,dorm:.45,maj:{stem:.9,biz:.75,design:.3,bio:.7,hum:.4}},
+ {n:'Iowa State',c:'에임스',s:'IA',cost:5800,sel:1,size:'L',vibe:{metro:.05,college:1,nature:.4,tech:.4},clim:'four',transit:.5,safety:.95,kor:.3,social:.75,sem:.3,rank:.5,coop:.6,research:.6,open:.4,cUS:.6,cCA:.15,act:{sport:.6,spec:.8,art:.5,career:.6,casual:.65},gothic:.4,rigor:.55,flight:.1,dorm:.55,maj:{stem:.85,biz:.6,design:.7,bio:.6,hum:.4}},
+ {n:'University of Georgia',c:'애선스',s:'GA',cost:7000,sel:1,size:'L',vibe:{metro:.2,college:1,nature:.5,tech:.3},clim:'sun',transit:.4,safety:.8,kor:.3,social:.95,sem:.3,rank:.6,coop:.4,research:.65,open:.5,cUS:.6,cCA:.15,act:{sport:.6,spec:1,art:.8,career:.5,casual:.85},gothic:.7,rigor:.5,flight:.8,dorm:.5,maj:{stem:.55,biz:.8,design:.6,bio:.7,hum:.7}},
+ {n:'UMass Amherst',c:'애머스트',s:'MA',cost:8200,sel:1,size:'L',vibe:{metro:.1,college:.9,nature:.8,tech:.4},clim:'four',transit:.5,safety:.9,kor:.3,social:.85,sem:.35,rank:.6,coop:.5,research:.7,open:.6,cUS:.65,cCA:.3,act:{sport:.7,spec:.7,art:.7,career:.6,casual:.7},gothic:.3,rigor:.55,flight:.6,dorm:.6,maj:{stem:.75,biz:.75,design:.5,bio:.7,hum:.7}},
+ {n:'Carleton University',c:'오타와',s:'ON',cost:5500,sel:1,size:'L',vibe:{metro:.6,college:.5,nature:.6,tech:.5},clim:'four',transit:.7,safety:.9,kor:.25,social:.5,sem:.4,rank:.45,coop:.9,research:.5,open:.5,cUS:.3,cCA:.95,act:{sport:.6,spec:.4,art:.5,career:.75,casual:.6},gothic:.2,rigor:.5,flight:.4,dorm:.4,maj:{stem:.7,biz:.65,design:.6,bio:.5,hum:.7}},
+ {n:'Concordia University',c:'몬트리올',s:'QC',cost:5500,sel:1,size:'L',vibe:{metro:.9,college:.3,nature:.4,tech:.5},clim:'four',transit:.9,safety:.8,kor:.3,social:.7,sem:.45,rank:.45,coop:.8,research:.5,open:.6,cUS:.3,cCA:.8,act:{sport:.4,spec:.3,art:1,career:.6,casual:.95},gothic:.2,rigor:.45,flight:.6,dorm:.25,maj:{stem:.6,biz:.75,design:.95,bio:.5,hum:.7}},
+ {n:'Toronto Metropolitan University',c:'토론토',s:'ON',cost:6500,sel:1,size:'L',vibe:{metro:1,college:.2,nature:.2,tech:.7},clim:'four',transit:1,safety:.75,kor:.6,social:.55,sem:.45,rank:.45,coop:.85,research:.4,open:.6,cUS:.35,cCA:.95,act:{sport:.4,spec:.3,art:.9,career:.75,casual:.9},gothic:.1,rigor:.5,flight:1,dorm:.25,maj:{stem:.65,biz:.8,design:.95,bio:.5,hum:.6}},
+ {n:'University of Guelph',c:'궬프',s:'ON',cost:6000,sel:1,size:'L',vibe:{metro:.2,college:.9,nature:.7,tech:.3},clim:'four',transit:.5,safety:.95,kor:.2,social:.7,sem:.45,rank:.5,coop:.8,research:.6,open:.5,cUS:.3,cCA:.95,act:{sport:.7,spec:.5,art:.5,career:.55,casual:.7},gothic:.5,rigor:.5,flight:.7,dorm:.6,maj:{stem:.55,biz:.6,design:.4,bio:.95,hum:.6}},
+ {n:'University of Manitoba',c:'위니펙',s:'MB',cost:4500,sel:1,size:'L',vibe:{metro:.4,college:.5,nature:.5,tech:.3},clim:'four',transit:.5,safety:.55,kor:.2,social:.5,sem:.35,rank:.4,coop:.6,research:.55,open:.5,cUS:.25,cCA:1,act:{sport:.6,spec:.5,art:.5,career:.5,casual:.6},gothic:.4,rigor:.5,flight:.1,dorm:.35,maj:{stem:.65,biz:.6,design:.4,bio:.7,hum:.55}},
+ {n:'Memorial University',c:'세인트존스',s:'NL',cost:4000,sel:1,size:'L',vibe:{metro:.2,college:.6,nature:.95,tech:.2},clim:'four',transit:.4,safety:.9,kor:.1,social:.6,sem:.45,rank:.4,coop:.8,research:.5,open:.5,cUS:.2,cCA:1,act:{sport:.8,spec:.3,art:.6,career:.5,casual:.7},gothic:.2,rigor:.45,flight:.1,dorm:.4,maj:{stem:.6,biz:.5,design:.3,bio:.7,hum:.6}},
+ {n:'University of Saskatchewan',c:'새스커툰',s:'SK',cost:4800,sel:1,size:'L',vibe:{metro:.3,college:.6,nature:.6,tech:.3},clim:'four',transit:.45,safety:.6,kor:.15,social:.6,sem:.35,rank:.45,coop:.5,research:.6,open:.5,cUS:.25,cCA:1,act:{sport:.7,spec:.5,art:.4,career:.5,casual:.6},gothic:.8,rigor:.5,flight:.1,dorm:.4,maj:{stem:.7,biz:.6,design:.3,bio:.85,hum:.5}},
+ {n:'University of New Brunswick',c:'프레더릭턴',s:'NB',cost:4700,sel:1,size:'M',vibe:{metro:.1,college:.8,nature:.8,tech:.3},clim:'four',transit:.3,safety:.95,kor:.1,social:.6,sem:.6,rank:.4,coop:.7,research:.5,open:.5,cUS:.25,cCA:.95,act:{sport:.7,spec:.4,art:.5,career:.55,casual:.6},gothic:.6,rigor:.5,flight:.1,dorm:.55,maj:{stem:.7,biz:.6,design:.3,bio:.55,hum:.6}},
+ {n:'Acadia University',c:'울프빌',s:'NS',cost:4600,sel:1,size:'S',vibe:{metro:.05,college:.9,nature:.9,tech:.1},clim:'four',transit:.2,safety:1,kor:.05,social:.7,sem:.9,rank:.35,coop:.5,research:.3,open:.7,cUS:.2,cCA:.9,act:{sport:.8,spec:.5,art:.6,career:.4,casual:.6},gothic:.7,rigor:.45,flight:.1,dorm:.9,maj:{stem:.5,biz:.6,design:.4,bio:.6,hum:.7}},
+ {n:'Bishop\u2019s University',c:'셔브룩',s:'QC',cost:4800,sel:1,size:'S',vibe:{metro:.1,college:.8,nature:.9,tech:.1},clim:'four',transit:.3,safety:.95,kor:.05,social:.75,sem:.9,rank:.35,coop:.4,research:.3,open:.8,cUS:.2,cCA:.8,act:{sport:.8,spec:.5,art:.7,career:.4,casual:.7},gothic:.8,rigor:.4,flight:.4,dorm:.9,maj:{stem:.4,biz:.65,design:.5,bio:.5,hum:.8}},
+ {n:'Mount Allison University',c:'색빌',s:'NB',cost:4900,sel:1,size:'S',vibe:{metro:.05,college:.9,nature:.85,tech:.1},clim:'four',transit:.2,safety:1,kor:.05,social:.7,sem:.95,rank:.4,coop:.3,research:.35,open:.85,cUS:.25,cCA:.85,act:{sport:.7,spec:.5,art:.85,career:.4,casual:.6},gothic:.75,rigor:.5,flight:.1,dorm:.9,maj:{stem:.45,biz:.5,design:.7,bio:.6,hum:.85}},
+ {n:'St. Francis Xavier University',c:'앤티고니시',s:'NS',cost:4700,sel:1,size:'S',vibe:{metro:.05,college:.95,nature:.8,tech:.1},clim:'four',transit:.2,safety:1,kor:.05,social:.9,sem:.85,rank:.38,coop:.4,research:.3,open:.7,cUS:.2,cCA:.85,act:{sport:.9,spec:.8,art:.5,career:.5,casual:.6},gothic:.7,rigor:.45,flight:.1,dorm:.95,maj:{stem:.5,biz:.7,design:.3,bio:.6,hum:.7}},
+ {n:'SUNY Geneseo',c:'제네시오',s:'NY',cost:5600,sel:1,size:'S',vibe:{metro:.05,college:.9,nature:.7,tech:.1},clim:'four',transit:.3,safety:.95,kor:.15,social:.7,sem:.85,rank:.45,coop:.3,research:.4,open:.7,cUS:.5,cCA:.15,act:{sport:.7,spec:.5,art:.6,career:.4,casual:.6},gothic:.5,rigor:.6,flight:.5,dorm:.8,maj:{stem:.6,biz:.6,design:.4,bio:.7,hum:.75}},
+ {n:'UNC Asheville',c:'애슈빌',s:'NC',cost:5500,sel:1,size:'S',vibe:{metro:.2,college:.7,nature:1,tech:.2},clim:'four',transit:.35,safety:.85,kor:.1,social:.6,sem:.9,rank:.4,coop:.3,research:.35,open:.8,cUS:.5,cCA:.15,act:{sport:.9,spec:.3,art:.9,career:.4,casual:.8},gothic:.3,rigor:.45,flight:.3,dorm:.6,maj:{stem:.5,biz:.5,design:.7,bio:.6,hum:.8}},
+ {n:'Truman State University',c:'커크스빌',s:'MO',cost:4300,sel:1,size:'M',vibe:{metro:.05,college:.9,nature:.4,tech:.1},clim:'four',transit:.2,safety:.95,kor:.1,social:.65,sem:.8,rank:.4,coop:.3,research:.4,open:.7,cUS:.5,cCA:.1,act:{sport:.6,spec:.5,art:.6,career:.45,casual:.6},gothic:.5,rigor:.6,flight:.1,dorm:.7,maj:{stem:.6,biz:.7,design:.4,bio:.6,hum:.7}},
+ {n:'York University',c:'토론토',s:'ON',cost:6200,sel:1,size:'L',vibe:{metro:.9,college:.3,nature:.3,tech:.5},clim:'four',transit:.85,safety:.7,kor:.75,social:.5,sem:.35,rank:.55,coop:.6,research:.6,open:.6,cUS:.35,cCA:.95,act:{sport:.5,spec:.4,art:.85,career:.65,casual:.85},gothic:.1,rigor:.55,flight:1,dorm:.3,maj:{stem:.6,biz:.9,design:.8,bio:.6,hum:.8}},
+ {n:'University of Ottawa',c:'오타와',s:'ON',cost:6400,sel:1,size:'L',vibe:{metro:.65,college:.5,nature:.6,tech:.5},clim:'four',transit:.75,safety:.9,kor:.3,social:.55,sem:.4,rank:.6,coop:.8,research:.7,open:.5,cUS:.35,cCA:.95,act:{sport:.6,spec:.4,art:.6,career:.8,casual:.7},gothic:.5,rigor:.6,flight:.4,dorm:.4,maj:{stem:.7,biz:.75,design:.4,bio:.8,hum:.85}},
+];
+
+// ---------- 질문지 ----------
+const PARTS = ['Part 1 · 나만의 바이브','Part 2 · 도시 & 기후','Part 3 · 캠퍼스 갓생','Part 4 · 학업 & 커리어','Part 5 · 현실 조건'];
+const Q = [
+ {id:'mbti',part:0,type:'mbti',title:'MBTI가 있다면 알려줘',desc:'모르거나 관심 없으면 건너뛰어도 매칭에 영향이 거의 없어.',optional:true},
+ {id:'social',part:0,type:'balance',title:'주말, 에너지는 어디서 충전돼?',opts:[
+   {v:'A',tag:'A',ico:'🎉',t:'사람들 속에서',d:'룸메 홈파티, 스포츠 직관, 동아리 모임'},
+   {v:'B',tag:'B',ico:'🎧',t:'나만의 시간에서',d:'로컬 카페나 도서관에서 이어폰 끼고 혼자'}]},
+ {id:'class',part:0,type:'scale',title:'수업은 어떤 방식이 좋아?',min:'대형 강의 + 시험',minD:'교수님 강의를 듣고 시험으로 평가',max:'소규모 세미나 + 팀플',maxD:'토론하고 팀 프로젝트로 평가'},
+ {id:'rigor',part:0,type:'balance',title:'대학 4년, 공부 강도는?',opts:[
+   {v:'hard',tag:'A',ico:'🔥',t:'빡세게 경쟁하며 성장',d:'밤샘 과제, 커브 평가, 치열한 동기들 속에서 실력 올리기'},
+   {v:'chill',tag:'B',ico:'🌿',t:'여유 있게 즐기며',d:'학점 압박 덜한 분위기, 과제보다 경험과 사람'}]},
+ {id:'korean',part:0,type:'single',title:'한국인 커뮤니티, 있어야 할까?',opts:[
+   {v:'yes',ico:'🇰🇷',t:'어느 정도 있어야 안심',d:'한인 마트, 한인 교회·동문회가 있는 곳'},
+   {v:'no',ico:'🌍',t:'100% 로컬에 부딪혀 볼래',d:'한국인이 거의 없는 환경'}]},
+ {id:'vibe',part:1,type:'multi',max:2,title:'나에게 딱 맞는 도시의 온도는?',desc:'먼저 탭한 게 1순위, 두 번째가 2순위. 하나만 골라도 돼.',opts:[
+   {v:'metro',ico:'🌃',t:'메트로폴리탄',d:'뉴욕·토론토·시카고. 밤늦게까지 불 켜진 대도시, 지하철로 어디든'},
+   {v:'college',ico:'🏟️',t:'칼리지 타운',d:'앤아버·채플힐·워털루. 도시 전체가 캠퍼스, 걸어서 해결, 스포츠 열기'},
+   {v:'nature',ico:'🏔️',t:'자연 친화 & 힐링',d:'밴쿠버·시애틀·콜로라도. 주말마다 하이킹, 서핑, 스키'},
+   {v:'tech',ico:'🚀',t:'테크 & 스타트업 허브',d:'샌프란시스코·오스틴·보스턴. 네트워킹과 인턴십이 끊이지 않는 곳'}]},
+ {id:'climate',part:1,type:'multi',max:3,title:'절대 포기 못 하는 날씨는?',desc:'여러 개 골라도 돼.',opts:[
+   {v:'sun',ico:'☀️',t:'1년 내내 맑고 따뜻한 햇살',d:'캘리포니아·플로리다·텍사스'},
+   {v:'four',ico:'❄️',t:'눈 내리는 겨울과 뚜렷한 사계절',d:'보스턴·뉴욕·캐나다 동부'},
+   {v:'mild',ico:'🌧️',t:'비가 와도 춥지 않은 온화한 날씨',d:'시애틀·밴쿠버'},
+   {v:'any',ico:'🏢',t:'날씨보다 실내 환경과 커리어',d:'냉난방 잘 되면 OK'}]},
+ {id:'safety',part:1,type:'single',title:'치안은 얼마나 신경 쓰여?',opts:[
+   {v:'high',ico:'🛡️',t:'밤에 혼자 걸어도 안전해야 함',d:'치안 좋은 소도시·교외 캠퍼스 우선'},
+   {v:'mid',ico:'🚶',t:'대도시 수준이면 괜찮아',d:'조심하면 되는 정도. 편의성이 더 중요'},
+   {v:'low',ico:'🤷',t:'별로 안 신경 써',d:'서울에서도 늦게 다녔어. 도시 장점이 더 큼'}]},
+ {id:'transit',part:1,type:'balance',title:'이동 수단, 현실 체크',opts:[
+   {v:'car',tag:'A',ico:'🚗',t:'운전면허 따서 자차',d:'차 있으면 어디든. 주차장 넓은 캠퍼스도 OK'},
+   {v:'transit',tag:'B',ico:'🚇',t:'무조건 도보·대중교통',d:'버스·지하철·자전거로 다 해결돼야 함'}]},
+ {id:'flight',part:1,type:'balance',title:'한국 가는 길, 얼마나 가까워야 해?',opts:[
+   {v:'direct',tag:'A',ico:'✈️',t:'인천 직항 있는 도시',d:'방학마다 한 번에 귀국. 부모님도 오기 편하게'},
+   {v:'any',tag:'B',ico:'🧳',t:'경유해도 상관없어',d:'1년에 한두 번인데 몇 시간 더 걸려도 OK'}]},
+ {id:'act',part:2,type:'multi',max:2,exact:2,title:'공강·방과 후, 가장 하고 싶은 활동 Top 2',desc:'딱 2개만.',opts:[
+   {v:'sport',ico:'🎾',t:'스포츠 직접 뛰기',d:'테니스, 농구, 러닝, 클라이밍, 헬스'},
+   {v:'spec',ico:'🏈',t:'대학 스포츠 직관 & 응원',d:'미식축구·농구 경기, 학교 굿즈 입고 응원'},
+   {v:'art',ico:'🎸',t:'예술·창작 크루',d:'밴드, 댄스, 아카펠라, 사진, 디자인'},
+   {v:'career',ico:'💼',t:'커리어·소셜 임팩트',d:'창업 동아리, 해커톤, 투자 학회, 봉사'},
+   {v:'casual',ico:'🍜',t:'소소한 일상 취미',d:'맛집 탐방, 베이킹, 게임, 영화'}]},
+ {id:'arch',part:2,type:'balance',title:'캠퍼스 건축물, 어느 쪽이 설레?',opts:[
+   {v:'gothic',tag:'A',ico:'🏰',t:'해리포터 감성 고딕 벽돌',d:'고풍스러운 건물과 넓은 잔디밭'},
+   {v:'modern',tag:'B',ico:'🏢',t:'통유리 최신식 캠퍼스',d:'스마트 기기 완비된 세련된 연구실'}]},
+ {id:'dorm',part:2,type:'balance',title:'어디서 살고 싶어?',opts:[
+   {v:'dorm',tag:'A',ico:'🛏️',t:'캠퍼스 안 기숙사',d:'룸메·플로어 메이트와 4년 내내 캠퍼스 라이프, 식당 밀플랜'},
+   {v:'off',tag:'B',ico:'🏙️',t:'학교 밖 자취·통학',d:'내 방, 내 요리, 동네 카페. 수업만 캠퍼스에서'}]},
+ {id:'major',part:3,type:'multi',max:3,title:'관심 있는 전공 방향은?',desc:'최대 3개.',opts:[
+   {v:'stem',ico:'🤖',t:'STEM / AI / 공학'},{v:'biz',ico:'📈',t:'경영 / 금융'},{v:'design',ico:'🎨',t:'디자인 / 예술'},
+   {v:'bio',ico:'🧬',t:'바이오 / 헬스케어'},{v:'hum',ico:'📚',t:'인문 / 사회과학'},{v:'explore',ico:'🧭',t:'아직 탐색 중'}]},
+ {id:'exp',part:3,type:'single',title:'대학 다니면서 가장 기대하는 경험은?',opts:[
+   {v:'coop',ico:'💵',t:'실무 & 수익형',d:'Co-op·유급 인턴십으로 학기 중에도 일하며 커리어와 용돈 챙기기'},
+   {v:'research',ico:'🔬',t:'연구 & 학문형',d:'교수님 랩실에서 깊이 있는 연구, 대학원 준비'},
+   {v:'open',ico:'🔀',t:'융합 & 자유형',d:'복수전공·자유전공으로 여러 분야를 넘나들기'}]},
+ {id:'goal',part:3,type:'single',title:'졸업 후 5년 뒤, 나는 어디에?',opts:[
+   {v:'US',ico:'🇺🇸',t:'미국 빅테크·월스트리트',d:'치열한 시장에서 커리어 시작. 미국 대학만 추천'},
+   {v:'CA',ico:'🇨🇦',t:'캐나다 정착 & 워라밸',d:'영주권 취득이 수월한 환경. 캐나다 대학만 추천'},
+   {v:'return',ico:'🌏',t:'한국·제3국 글로벌 커리어',d:'국가 상관없이 전부 비교'}]},
+ {id:'size',part:4,type:'single',title:'희망하는 학교 규모는?',opts:[
+   {v:'L',ico:'🏛️',t:'대형 주립대',d:'학생 2만 명 이상. 방대한 전공, 활기찬 분위기'},
+   {v:'M',ico:'🏫',t:'중형 사립대',d:'5천~1.5만 명. 적당한 규모와 체계적인 학생 지원'},
+   {v:'S',ico:'🌳',t:'소규모 리버럴 아츠',d:'3천 명 이하. 교수님과 밀착 멘토링, 가족 같은 커뮤니티'}]},
+ {id:'budget',part:4,type:'single',title:'연간 학비 + 생활비 예산은?',desc:'장학금 미포함 기준.',opts:[
+   {v:'value',ico:'💸',t:'가성비 중시',d:'연 4,000만~6,000만 원대. 캐나다 대학·미국 주립대 중심'},
+   {v:'standard',ico:'💳',t:'표준 유학 예산',d:'연 7,000만~9,000만 원대'},
+   {v:'unlimited',ico:'💎',t:'예산 제한 없음',d:'사립대·최상위권 포함 연 1억 원 이상 가능'}]},
+ {id:'grade',part:4,type:'single',title:'지금 성적대는 어디쯤?',desc:'내신·SAT·AP 등을 종합해서 대략. 추천 대학에 도전/적정/안정 표시가 붙어.',opts:[
+   {v:3,ico:'🥇',t:'최상위권',d:'상위 3% 안, SAT 1500+'},
+   {v:2,ico:'🥈',t:'상위권',d:'상위 10% 안, SAT 1350~1500'},
+   {v:1,ico:'🥉',t:'중상위권 / 준비 중',d:'아직 올리는 중'}]},
+ {id:'weights',part:4,type:'rank',max:3,title:'가장 중요한 요소 3가지를 순서대로 골라줘',desc:'1순위 ×1.5, 2순위 ×1.3, 3순위 ×1.1로 매칭률에 반영돼.',opts:[
+   {v:'life',ico:'🌆',t:'도시의 라이프스타일 & 문화 인프라'},
+   {v:'clim',ico:'🌤️',t:'날씨와 자연환경 & 치안'},
+   {v:'rank',ico:'🏆',t:'대학의 세계 랭킹 & 네임밸류'},
+   {v:'career',ico:'🧑‍💻',t:'인턴십 & 졸업 후 취업·이민 유리함'},
+   {v:'cost',ico:'🧮',t:'합리적인 학비와 생활비'},
+   {v:'campus',ico:'🎒',t:'나와 맞는 캠퍼스 분위기 & 동아리'}]},
+];
+const FACTORS = {life:'라이프스타일',clim:'날씨·치안',rank:'네임밸류',career:'커리어·비자',cost:'가성비',campus:'캠퍼스 핏'};
+
+// ---------- 상태 ----------
+const A = {}; // answers
+let idx = -1; // -1 = intro, Q.length = results
+const main = document.getElementById('main');
+const nav = document.getElementById('nav');
+const topBar = document.getElementById('top');
+const nextBtn = document.getElementById('nextBtn');
+const backBtn = document.getElementById('backBtn');
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function render(){
+  main.className = 'fade'; void main.offsetWidth; main.classList.add('fade');
+  if (idx < 0) return renderIntro();
+  if (idx >= Q.length) return renderResults();
+  const q = Q[idx];
+  topBar.hidden = false; nav.hidden = false;
+  document.getElementById('partLabel').textContent = PARTS[q.part];
+  document.getElementById('countLabel').textContent = `${idx+1} / ${Q.length}`;
+  document.getElementById('barFill').style.width = `${(idx/Q.length)*100}%`;
+  let html = `<div class="q-head"><div class="kicker">Q${idx+1}</div><h2>${esc(q.title)}</h2>${q.desc?`<p>${esc(q.desc)}</p>`:''}</div>`;
+  if (q.type === 'mbti') html += renderMbti(q);
+  else if (q.type === 'balance') html += renderBalance(q);
+  else if (q.type === 'scale') html += renderScale(q);
+  else if (q.type === 'single' || q.type === 'multi' || q.type === 'rank') html += renderOptions(q);
+  main.innerHTML = html;
+  bind(q);
+  backBtn.textContent = idx === 0 ? '처음으로' : '이전';
+  nextBtn.textContent = idx === Q.length - 1 ? '매칭 결과 보기' : '다음';
+  updateNext(q);
+  window.scrollTo({top:0});
+}
+
+function renderIntro(){
+  topBar.hidden = true; nav.hidden = true;
+  main.innerHTML = `
+  <div class="hero">
+    <div class="brand"><span class="mark">SF</span>STATE FIRST <small>AI</small></div>
+    <div><span class="pill">✦ 미국 50개 주 · 캐나다 10개 주 역발상 유학 매칭</span></div>
+    <h1>성적에 대학을 맞추지 말고,<br><span class="grad">내 바이브에 맞는 주(州)</span>부터 찾자</h1>
+    <p>MBTI부터 날씨, 주말 취미, 커리어 목표까지. 네 답을 ${UNIS.length}개 대학·${Object.keys(REGIONS).length}개 주 데이터와 대조해 매칭률이 가장 높은 지역 TOP 3와 대학 TOP 8을 찾아줘.</p>
+    <div class="feats">
+      <div class="feat"><div class="ico">⚖️</div><b>밸런스 게임</b><small>A vs B, 고르면 바로 다음</small></div>
+      <div class="feat"><div class="ico">🗺️</div><b>주 → 도시 → 대학</b><small>날씨·치안·직항까지 매칭</small></div>
+      <div class="feat"><div class="ico">🧠</div><b>AI 매칭률</b><small>왜 이 대학인지 근거까지</small></div>
+    </div>
+    <button class="btn primary" id="startBtn" type="button" style="width:100%">내 유학 주 & 매칭 대학 찾기 →</button>
+    <div class="meta">${Q.length}문항 · 약 4분 · 결과는 복사해서 상담에 바로 활용</div>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><span class="s">나만의 바이브 & 성향<small>사회적 밀도, 학업 방식·강도, 한인 인프라</small></span></div>
+    <div class="step"><span class="n">2</span><span class="s">도시 & 기후 라이프스타일<small>도시 규모, 날씨, 치안, 대중교통, 한국 직항</small></span></div>
+    <div class="step"><span class="n">3</span><span class="s">캠퍼스 갓생 시뮬레이션<small>동아리, 스포츠, 캠퍼스 건축, 기숙사</small></span></div>
+    <div class="step"><span class="n">4</span><span class="s">학업 & 커리어 나침반<small>전공, Co-op·연구, OPT·PGWP</small></span></div>
+    <div class="step"><span class="n">5</span><span class="s">현실 조건 & 가중치<small>규모, 예산, 성적, 1~3순위 가중치</small></span></div>
+  </div>
+  <p class="hint">매칭률은 예산·국가·성적으로 먼저 걸러낸 뒤, 응답을 6개 요소별 벡터로 바꿔 대학 메타데이터 벡터와 코사인 유사도를 구하고, 네가 고른 가중치를 곱해 계산해. 샘플 데이터 기준이라 실제와 다를 수 있어.</p>`;
+  document.getElementById('startBtn').onclick = () => { idx = 0; render(); };
+}
+
+function renderMbti(){
+  const v = A.mbti || {};
+  const pairs = [['E','I'],['S','N'],['T','F'],['J','P']];
+  return `<div class="mbti">${pairs.map((p,i)=>`<div class="pair">${p.map(l=>`<button type="button" data-pair="${i}" data-l="${l}" aria-pressed="${v[i]===l}">${l}</button>`).join('')}</div>`).join('')}</div>
+  <button class="skip" id="skipBtn" type="button">건너뛰기</button>`;
+}
+function renderBalance(q){
+  return `<div class="balance">${q.opts.map((o,i)=>`<button type="button" class="opt" data-v="${o.v}" aria-pressed="${A[q.id]===o.v}">
+    <span class="tag">${o.tag}</span><span class="ico">${o.ico}</span><span><span class="t">${esc(o.t)}</span><span class="d">${esc(o.d)}</span></span></button>${i===0?'<div class="vs">VS</div>':''}`).join('')}</div>`;
+}
+function renderScale(q){
+  const v = A[q.id] ?? 3;
+  return `<div class="scale">
+    <div class="ends"><span><b>${esc(q.min)}</b>${esc(q.minD)}</span><span><b>${esc(q.max)}</b>${esc(q.maxD)}</span></div>
+    <input type="range" id="scaleInput" min="1" max="5" step="1" value="${v}" aria-label="${esc(q.title)}">
+    <div class="ticks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+    <div class="val" id="scaleVal">${v}</div>
+  </div>`;
+}
+function renderOptions(q){
+  const cur = A[q.id];
+  const sel = q.type === 'single' ? (cur===undefined?[]:[cur]) : (cur||[]);
+  return `<div class="options">${q.opts.map(o=>{
+    const on = sel.includes(o.v); const pos = sel.indexOf(o.v);
+    return `<button type="button" class="opt" data-v="${o.v}" aria-pressed="${on}">
+      <span class="ico">${o.ico}</span><span><span class="t">${esc(o.t)}</span>${o.d?`<span class="d">${esc(o.d)}</span>`:''}</span>
+      ${q.type==='rank'&&on?`<span class="num">${pos+1}</span>`:''}</button>`;}).join('')}</div>
+    ${q.type==='rank'?`<p class="hint">탭한 순서가 순위가 돼. 다시 탭하면 빠져.</p>`:''}`;
+}
+
+function bind(q){
+  if (q.type === 'mbti'){
+    A.mbti = A.mbti || {};
+    main.querySelectorAll('.mbti button').forEach(b => b.onclick = () => {
+      const i = b.dataset.pair; A.mbti[i] = A.mbti[i] === b.dataset.l ? undefined : b.dataset.l; render();
+    });
+    document.getElementById('skipBtn').onclick = () => { A.mbti = {}; idx++; render(); };
+  } else if (q.type === 'scale'){
+    const inp = document.getElementById('scaleInput');
+    A[q.id] = A[q.id] ?? 3;
+    inp.oninput = () => { A[q.id] = +inp.value; document.getElementById('scaleVal').textContent = inp.value; };
+  } else {
+    main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+      const raw = b.dataset.v; const o = q.opts.find(x => String(x.v) === raw); const v = o.v;
+      if (q.type === 'single' || q.type === 'balance'){ A[q.id] = v; render(); if (q.type==='balance' || q.id!=='weights') setTimeout(()=>{ if (A[q.id]===v) go(1); }, 260); }
+      else {
+        const arr = (A[q.id] || []).slice();
+        const i = arr.indexOf(v);
+        if (i >= 0) arr.splice(i,1);
+        else if (q.id === 'climate' && v === 'any') arr.splice(0, arr.length, 'any');
+        else { if (q.id === 'climate') { const j = arr.indexOf('any'); if (j>=0) arr.splice(j,1); } if (arr.length < q.max) arr.push(v); else if (q.type!=='rank') { arr.shift(); arr.push(v); } }
+        A[q.id] = arr; render();
+      }
+    });
+  }
+}
+function answered(q){
+  if (q.optional) return true;
+  const v = A[q.id];
+  if (q.type === 'multi') return (v||[]).length >= (q.exact || 1);
+  if (q.type === 'rank') return (v||[]).length === 3;
+  return v !== undefined;
+}
+function updateNext(q){ nextBtn.disabled = !answered(q); }
+function go(d){ idx += d; if (idx < 0) idx = -1; render(); }
+nextBtn.onclick = () => { if (!nextBtn.disabled) go(1); };
+backBtn.onclick = () => go(-1);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && idx >= 0 && idx < Q.length && !nextBtn.disabled && e.target.tagName !== 'BUTTON') go(1); });
+
+// ---------- 매칭 엔진 ----------
+const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
+const mean = arr => arr.length ? arr.reduce((s,x)=>s+x,0)/arr.length : 0;
+
+// 중심화 코사인 유사도: 모든 차원에서 0.5를 뺀 뒤 코사인을 구한다. 그래야 "선택 안 한 것"이 음수 방향이 되어
+// 대학들이 서로 구분된다(0 이상 벡터끼리는 차원이 많을수록 코사인이 전부 비슷하게 높아진다). c는 -1~1.
+function cosine(a, b){
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++){ const x = a[i]-0.5, y = b[i]-0.5; dot += x*y; na += x*x; nb += y*y; }
+  const c = (na && nb) ? Math.max(-1, Math.min(1, dot / Math.sqrt(na*nb))) : 0;
+  // ANGULAR=true: 각도 기반 1-θ/π (0~1). false: (c+1)/2 로 0~1에 선형 매핑.
+  return ANGULAR ? 1 - Math.acos(c)/Math.PI : (c+1)/2;
+}
+const ANGULAR = true;
+
+// 연속값 하나를 4단계 구간 벡터로 펼친다(각 구간 중심에 가까울수록 1). 네임밸류·비용처럼 값이 하나뿐인 요소를 코사인으로 비교하기 위함.
+const bins = (x, centers, width) => centers.map(c => Math.exp(-(((x-c)/width)**2)));
+const RANK_BINS = [0.95, 0.8, 0.65, 0.5];      // 최상위 / 상위 / 중상위 / 중위
+const COST_BINS = [4500, 6500, 8500, 11000];   // 만원/년
+
+// 학생 응답(가중치 문항 제외)을 6개 요소별 벡터로 변환. 대학 벡터(uniVectors)와 차원 순서가 1:1로 같다.
+// 0.5 = 중립, 1 = 강한 선호, 0 = 강한 비선호.
+function studentVectors(){
+  const v = {};
+  const mbti = A.mbti || {};
+  // ① 라이프스타일 [metro, college, nature, tech, transit, korean, local, directFlight]
+  const vibes = A.vibe || [];
+  v.life = ["metro","college","nature","tech"].map(k => vibes[0] === k ? 1 : vibes[1] === k ? 0.75 : 0.1)
+    .concat([A.transit === "transit" ? 1 : 0.45, A.korean === "yes" ? 1 : 0.1, A.korean === "yes" ? 0.1 : 1, A.flight === "direct" ? 1 : 0.5]);
+  // ② 날씨·치안 [sun, four, mild, safety]
+  const cl = A.climate || [];
+  const safetyNeed = {high:1, mid:0.65, low:0.4}[A.safety] ?? 0.65;
+  v.clim = ["sun","four","mild"].map(k => cl.includes("any") ? 0.5 : cl.includes(k) ? 1 : 0.1).concat([safetyNeed]);
+  // ③ 네임밸류: 상위 구간일수록 선호 (구간 벡터)
+  v.rank = [1, 0.8, 0.55, 0.3];
+  // ④ 커리어 [coop, research, open, visaUS, visaCA, stem, biz, design, bio, hum]
+  const majors = A.major || [];
+  const explore = majors.includes("explore");
+  const majorVec = ["stem","biz","design","bio","hum"].map(m => majors.includes(m) ? 1 : explore ? 0.55 : 0.3);
+  v.career = ["coop","research","open"].map(k => A.exp === k ? 1 : (k === "open" && explore ? 0.75 : 0.1))
+    .concat([A.goal === "US" ? 1 : A.goal === "CA" ? 0.1 : 0.55, A.goal === "CA" ? 1 : A.goal === "US" ? 0.1 : 0.55], majorVec);
+  // ⑤ 가성비: 예산 구간 벡터 [~4,500 / ~6,500 / ~8,500 / 1억+]
+  v.cost = A.budget === "value" ? [1, 0.7, 0.15, 0] : A.budget === "standard" ? [0.7, 1, 0.7, 0.1] : [0.5, 0.65, 0.85, 0.9];
+  // ⑥ 캠퍼스 핏 [social, solo, seminar, lecture, rigor, chill, dorm, offCampus, sport, spec, art, career, casual, gothic, modern, S, M, L]
+  let social = A.social === "A" ? 0.9 : 0.15;
+  if (mbti[0] === "E") social = clamp(social + 0.1); if (mbti[0] === "I") social = clamp(social - 0.1);
+  const sem = ((A.class || 3) - 1) / 4;
+  const rigor = A.rigor === "hard" ? 0.9 : 0.2;
+  const dorm = A.dorm === "dorm" ? 0.9 : 0.15;
+  const acts = A.act || [];
+  const order = ["S","M","L"];
+  v.campus = [social, 1 - social, sem, 1 - sem, rigor, 1 - rigor, dorm, 1 - dorm]
+    .concat(["sport","spec","art","career","casual"].map(a => acts.includes(a) ? 1 : 0.2))
+    .concat([A.arch === "gothic" ? 1 : 0.1, A.arch === "modern" ? 1 : 0.1])
+    .concat(order.map(sz => { const d = Math.abs(order.indexOf(sz) - order.indexOf(A.size)); return d === 0 ? 1 : d === 1 ? 0.45 : 0.05; }));
+  return v;
+}
+
+// 대학 메타데이터를 같은 차원 순서의 벡터로 변환
+function uniVectors(u){
+  const order = ["S","M","L"];
+  return {
+    life: [u.vibe.metro, u.vibe.college, u.vibe.nature, u.vibe.tech, u.transit, u.kor, 1 - u.kor, u.flight],
+    clim: [u.clim === "sun" ? 1 : 0, u.clim === "four" ? 1 : 0, u.clim === "mild" ? 1 : 0, u.safety],
+    rank: bins(u.rank, RANK_BINS, 0.16),
+    career: [u.coop, u.research, u.open, u.cUS, u.cCA, u.maj.stem, u.maj.biz, u.maj.design, u.maj.bio, u.maj.hum],
+    cost: bins(u.cost, COST_BINS, 1600),
+    campus: [u.social, 1 - u.social, u.sem, 1 - u.sem, u.rigor, 1 - u.rigor, u.dorm, 1 - u.dorm, u.act.sport, u.act.spec, u.act.art, u.act.career, u.act.casual, u.gothic, 1 - u.gothic]
+      .concat(order.map(sz => sz === u.size ? 1 : 0.05)),
+  };
+}
+
+// STANDARDIZE=true: 요소별 코사인 유사도를 전체 대학 기준 z-점수로 표준화해 0.6±0.18 범위로 맞춘다.
+// 코사인은 요소마다 값이 퍼지는 폭이 달라서(네임밸류는 ±가 극단적, 캠퍼스 핏은 전부 비슷) 그대로 더하면
+// 폭이 큰 요소가 가중치와 무관하게 결과를 좌우한다. 표준화하면 "다른 대학 대비 얼마나 맞는지"가 되고 가중치가 제대로 먹는다.
+const STANDARDIZE = true;
+const Z_CENTER = 0.6, Z_SPREAD = 0.18;
+
+function rawSims(u, sv){
+  const uv = uniVectors(u);
+  const s = {};
+  for (const k of Object.keys(FACTORS)) s[k] = cosine(sv[k], uv[k]);
+  return s;
+}
+
+function finalize(u, s){
+  // 가중합: 1순위 ×1.5, 2순위 ×1.3, 3순위 ×1.1, 나머지 ×1.0
+  const w = {life:1,clim:1,rank:1,career:1,cost:1,campus:1};
+  (A.weights||[]).forEach((k,i) => w[k] = [1.5,1.3,1.1][i]);
+  let num = 0, den = 0; for (const k in s){ num += w[k]*s[k]; den += w[k]; }
+  const total = num/den - (POPULARITY[u.n] || 0);
+  // 하드 필터
+  const cap = A.budget === "value" ? 6500 : A.budget === "standard" ? 9500 : Infinity;
+  const overBudget = u.cost > cap;
+  const countryOk = A.goal === "return" || REGIONS[u.s].k === A.goal;
+  const fit = u.sel > A.grade ? "reach" : u.sel === A.grade ? "match" : "safe";
+  return {u, s, total, pct: Math.round(total*100), overBudget, countryOk, fit, w};
+}
+
+function scoreAll(){
+  const sv = studentVectors();
+  // 표준화 기준 풀: 국가 선택을 통과한 대학만. 캐나다만 고른 학생에게 미국 대학까지 섞어 평균을 내면
+  // 캐나다 안에서 가장 유명한 한 곳만 네임밸류 점수가 튀어 쏠림이 생긴다.
+  const pool = UNIS.filter(u => A.goal === "return" || REGIONS[u.s].k === A.goal);
+  const raw = pool.map(u => ({u, s: rawSims(u, sv)}));
+  if (STANDARDIZE){
+    for (const k of Object.keys(FACTORS)){
+      const vals = raw.map(r => r.s[k]);
+      const m = mean(vals);
+      const sd = Math.sqrt(mean(vals.map(x => (x-m)**2))) || 1e-6;
+      raw.forEach(r => r.s[k] = clamp(Z_CENTER + Z_SPREAD * (r.s[k]-m)/sd));
+    }
+  }
+  return raw.map(r => finalize(r.u, r.s));
+}
+
+// ---------- 인기 보정 (popularity debiasing) ----------
+// 어떤 대학이 "무난하게 다 괜찮아서" 수많은 프로필의 1위를 독식하면 롱테일 대학은 아무에게도 추천되지 않는다.
+// 고정 시드로 무작위 프로필 POP_N개를 돌려 대학별 1위 점유율을 재고, 균등 점유율(1/대학 수)보다 많이 이기면
+// 초과분의 로그에 비례해 감점, 적게 이기면 가점한다. POP_ROUNDS번 반복해 수렴시킨다. POP_LAMBDA=0이면 꺼진다.
+const POP_LAMBDA = 0.015, POP_N = 500, POP_ROUNDS = 2, POP_CLAMP = 0.05;
+const POPULARITY = {};
+function seededRand(seed){ let s = seed; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; }
+function randomProfile(rand){
+  const pick = a => a[Math.floor(rand()*a.length)];
+  const pickN = (a, n) => { const c = a.slice(), o = []; while (o.length < n && c.length) o.push(c.splice(Math.floor(rand()*c.length), 1)[0]); return o; };
+  const p = {};
+  for (const q of Q){
+    if (q.type === "mbti"){ p.mbti = {0: pick(["E","I",undefined])}; continue; }
+    if (q.type === "scale"){ p[q.id] = pick([1,2,3,4,5]); continue; }
+    if (q.type === "multi"){ const n = q.exact || pick([1,2,q.max]); p[q.id] = pickN(q.opts.map(o=>o.v), n); if (q.id === "climate" && p[q.id].includes("any")) p[q.id] = ["any"]; continue; }
+    if (q.type === "rank"){ p[q.id] = pickN(q.opts.map(o=>o.v), 3); continue; }
+    p[q.id] = pick(q.opts.map(o=>o.v));
+  }
+  return p;
+}
+function calibratePopularity(){
+  if (!POP_LAMBDA) return;
+  const saved = Object.assign({}, A);
+  const expected = 1 / UNIS.length;
+  for (let round = 0; round < POP_ROUNDS; round++){
+    const rand = seededRand(20261203 + round);
+    const wins = {};
+    for (let i = 0; i < POP_N; i++){
+      for (const k in A) delete A[k];
+      Object.assign(A, randomProfile(rand));
+      const top = runMatch().pass[0];
+      if (top) wins[top.u.n] = (wins[top.u.n] || 0) + 1;
+    }
+    for (const u of UNIS){
+      const share = Math.max((wins[u.n] || 0) / POP_N, 0.5 / POP_N);
+      const adj = POP_LAMBDA * Math.log(share / expected);
+      POPULARITY[u.n] = clamp((POPULARITY[u.n] || 0) + adj, -POP_CLAMP, POP_CLAMP);
+    }
+  }
+  for (const k in A) delete A[k];
+  Object.assign(A, saved);
+}
+
+function runMatch(){
+  const all = scoreAll().filter(r => r.countryOk).sort((a,b)=>b.total-a.total);
+  let pass = all.filter(r => !r.overBudget);
+  const extra = all.filter(r => r.overBudget);
+  if (pass.length < 6) pass = pass.concat(extra.slice(0, 6 - pass.length)).sort((a,b)=>b.total-a.total);
+  // 지역 집계: 1위 대학 점수에서 대학 수에 따른 보정(0.012·ln n)을 뺀다. 대학이 많은 지역은 "복권을 더 많이 산" 셈이라
+  // 최고점이 통계적으로 높게 나오는데, 그 효과만 걷어내고 지역 자체의 적합도를 비교하기 위함.
+  const byRegion = {};
+  pass.forEach(r => (byRegion[r.u.s] = byRegion[r.u.s] || []).push(r));
+  const regions = Object.entries(byRegion).map(([s, rs]) => {
+    const score = rs[0].total - 0.012 * Math.log(rs.length);
+    return {s, info: REGIONS[s], score, unis: rs, cities: [...new Set(rs.map(r=>r.u.c))]};
+  }).sort((a,b)=>b.score-a.score);
+  return {pass, regions, considered: all.length};
+}
+
+const VIBE_KO = {metro:'메트로폴리탄',college:'칼리지 타운',nature:'자연 친화',tech:'테크 허브'};
+const EXP_KO = {coop:'Co-op·유급 인턴십',research:'랩 연구',open:'자유전공·복수전공'};
+const CLIM_KO = {sun:'연중 맑고 따뜻한 날씨',four:'눈 오는 겨울과 뚜렷한 사계절',mild:'비가 와도 온화한 날씨'};
+const MAJOR_KO = {stem:'STEM·공학',biz:'경영·금융',design:'디자인·예술',bio:'바이오·헬스케어',hum:'인문·사회과학'};
+const ACT_KO = {sport:'직접 뛰는 스포츠',spec:'대학 스포츠 직관·응원',art:'예술·창작 크루',career:'창업·해커톤·학회',casual:'맛집·게임·영화 같은 일상 취미'};
+const SIZE_KO = {L:'대형 주립대(2만 명+)',M:'중형(5천~1.5만 명)',S:'소규모(3천 명 이하)'};
+const n100 = x => Math.round(x*100);
+// 한글 받침 여부로 조사 선택: josa('오스틴','은','는') → '오스틴은'
+const josa = (w, withBatchim, without) => { const ch = w.charCodeAt(w.length-1); const han = ch >= 0xAC00 && ch <= 0xD7A3; return w + (han && (ch - 0xAC00) % 28 !== 0 ? withBatchim : without); };
+const cheon = c => (c/1000).toFixed(1).replace(/\.0$/,'');
+const manwon = c => c >= 10000 ? `${Math.floor(c/10000)}억${c%10000 ? ' '+cheon(c%10000)+'천만' : ''} 원` : `${cheon(c)}천만 원`;
+
+// 학생 답변 하나하나를 대학 데이터와 대조해 "맞는 점 / 아쉬운 점" 문장을 만든다.
+// 각 항목은 {f: 요소, score: 0~1 적합도, good: 맞을 때 문장, bad: 안 맞을 때 문장}. score가 높으면 good, 낮으면 bad로 쓴다.
+function explain(r){
+  const u = r.u, c = u.c, items = [];
+  const add = (f, score, good, bad) => items.push({f, score, good, bad});
+  // ① 라이프스타일
+  (A.vibe||[]).forEach((v,i) => {
+    const strongest = Object.entries(u.vibe).sort((a,b)=>b[1]-a[1])[0][0];
+    const goodT = {metro:`${josa(c,"은","는")} 네가 ${i+1}순위로 고른 메트로폴리탄 그 자체. 밤늦게까지 열린 도시, 미술관·공연·팝업이 일상`,
+      college:`${josa(c,"은","는")} 도시 전체가 캠퍼스인 칼리지 타운. 걸어서 다 해결되고 주말엔 대학 스포츠 열기`,
+      nature:`${josa(c,"은","는")} 주말마다 하이킹·스키·바다가 가능한 자연 친화 도시`,
+      tech:`${josa(c,"은","는")} 테크 기업·스타트업 네트워킹과 인턴십 기회가 많은 허브`}[v];
+    add('life', u.vibe[v], goodT, `${josa(c,"은","는")} 네가 ${i+1}순위로 고른 ${VIBE_KO[v]} 분위기와 거리가 있어. 실제로는 ${VIBE_KO[strongest]} 쪽`);
+  });
+  if (A.transit === 'transit') add('life', u.transit, `차 없이 버스·지하철·도보로 생활 가능 (대중교통 지수 ${n100(u.transit)}/100)`, `대중교통이 약해서(${n100(u.transit)}/100) 자차가 거의 필수`);
+  if (A.korean === 'yes') add('life', u.kor, `한인 마트·교회·동문회가 탄탄해 초반 적응이 수월 (한인 인프라 ${n100(u.kor)}/100)`, `한인 커뮤니티가 거의 없어(${n100(u.kor)}/100) 초반 적응은 혼자 힘으로`);
+  else add('life', 1-u.kor, `한국인이 적어 네가 원한 100% 로컬 환경 (한인 비중 ${n100(u.kor)}/100)`, `한인 비중이 높은 편(${n100(u.kor)}/100)이라 로컬 몰입은 덜할 수 있음`);
+  if (A.flight === 'direct') add('life', u.flight, `인천 직항 공항이 가까워 방학마다 한 번에 귀국`, `인천 직항이 없어 귀국 때마다 경유 필요`);
+  // ② 날씨·치안
+  const cl = A.climate||[];
+  if (!cl.includes('any')) add('clim', cl.includes(u.clim) ? 1 : 0, `${CLIM_KO[u.clim]}, 네가 고른 날씨 조건 그대로`, `날씨는 ${josa(CLIM_KO[u.clim],'이라','라')} 네가 고른 ${cl.map(k=>CLIM_KO[k]).join('·')}${josa(CLIM_KO[cl[cl.length-1]],'과','와').slice(-1)} 달라`);
+  if (A.safety === 'high') add('clim', u.safety, `치안 지수 ${n100(u.safety)}/100, 밤에 혼자 걸어도 안심되는 동네`, `대도시형 치안(${n100(u.safety)}/100)이라 밤길은 주의가 필요해`);
+  else if (A.safety === 'mid') add('clim', u.safety + 0.2, `치안 ${n100(u.safety)}/100으로 대도시 기준 무난`, `치안 지수 ${n100(u.safety)}/100으로 캠퍼스 주변 주의 구역이 있음`);
+  // ③ 네임밸류
+  add('rank', u.rank, u.rank >= 0.85 ? `세계 랭킹 최상위권, 어디서나 통하는 네임밸류` : `상위권 네임밸류 (${n100(u.rank)}/100)`, `네임밸류는 중위권(${n100(u.rank)}/100). 네가 중요하게 본 요소라면 감안해야`);
+  // ④ 커리어
+  if (A.exp === 'coop') add('career', u.coop, `Co-op·유급 인턴십 프로그램이 강해 학기 중에도 일하며 경력 쌓기 좋음 (${n100(u.coop)}/100)`, `Co-op 프로그램이 약해(${n100(u.coop)}/100) 인턴십은 스스로 찾아야`);
+  if (A.exp === 'research') add('career', u.research, `연구 중심 대학이라 학부생 랩 참여와 대학원 진학 발판이 좋음 (${n100(u.research)}/100)`, `연구 인프라가 약해(${n100(u.research)}/100) 랩 경험은 제한적`);
+  if (A.exp === 'open') add('career', u.open, `자유전공·복수전공이 유연해 여러 분야를 넘나들기 좋음 (${n100(u.open)}/100)`, `전공 변경·복수전공이 까다로운 편 (${n100(u.open)}/100)`);
+  if (A.goal === 'US') add('career', u.cUS, `졸업 후 OPT와 미국 취업 네트워크가 강함 (${n100(u.cUS)}/100)`, `미국 취업 네트워크가 약한 편 (${n100(u.cUS)}/100)`);
+  if (A.goal === 'CA') add('career', u.cCA, `PGWP 3년 취업 비자와 주정부 이민 프로그램에 유리 (${n100(u.cCA)}/100)`, `이민·정착 측면은 약한 편 (${n100(u.cCA)}/100)`);
+  const majors = (A.major||[]).filter(m => m !== 'explore');
+  if (majors.length){
+    const best = majors.map(m=>[m,u.maj[m]]).sort((a,b)=>b[1]-a[1])[0];
+    const worst = majors.map(m=>[m,u.maj[m]]).sort((a,b)=>a[1]-b[1])[0];
+    add('career', best[1], `${MAJOR_KO[best[0]]} 전공이 간판 학과급 (${n100(best[1])}/100)`, `${MAJOR_KO[best[0]]} 전공이 강하지 않음 (${n100(best[1])}/100)`);
+    if (worst[0] !== best[0]) add('career', worst[1], `${MAJOR_KO[worst[0]]}도 탄탄함 (${n100(worst[1])}/100)`, `${MAJOR_KO[worst[0]]} 전공은 약한 편 (${n100(worst[1])}/100)`);
+  }
+  // ⑤ 가성비
+  const cap = {value:6500, standard:9500, unlimited:Infinity}[A.budget];
+  add('cost', r.overBudget ? 0 : A.budget === 'unlimited' ? 0.7 : 1 - (u.cost/cap)*0.5, `연 ${manwon(u.cost)}(학비+생활비 추정)으로 예산 안에 들어옴`, `연 ${manwon(u.cost)}로 네 예산 상한(${manwon(cap)})을 넘어. 장학금 없이는 부담`);
+  // ⑥ 캠퍼스 핏
+  if (A.social === 'A') add('campus', u.social, `파티·스포츠·동아리로 북적이는 사교적 캠퍼스 (사회적 밀도 ${n100(u.social)}/100)`, `조용한 캠퍼스(${n100(u.social)}/100)라 사교 모임은 직접 만들어야`);
+  else add('campus', 1-u.social, `차분한 분위기라 혼자만의 시간이 존중됨 (사회적 밀도 ${n100(u.social)}/100)`, `파티 문화가 강해(${n100(u.social)}/100) 내향형에겐 피로할 수 있음`);
+  const sem = ((A.class||3)-1)/4;
+  if (sem >= 0.75) add('campus', u.sem, `소규모 세미나·토론·팀 프로젝트 중심 수업 (${n100(u.sem)}/100)`, `대형 강의 비중이 높아(소규모 수업 ${n100(u.sem)}/100) 1~2학년은 수백 명 강의실`);
+  if (sem <= 0.25) add('campus', 1-u.sem, `대형 강의와 시험 평가 중심, 네가 선호한 방식`, `토론·팀플 위주의 세미나 수업이 기본이라 네 스타일과 달라`);
+  if (A.rigor === 'hard') add('campus', u.rigor, `학업 강도 높고 경쟁적, 실력 올리기 좋은 환경 (${n100(u.rigor)}/100)`, `학업 압박이 낮아(${n100(u.rigor)}/100) 자극이 부족할 수 있음`);
+  else add('campus', 1-u.rigor, `여유 있는 학업 분위기 (학업 강도 ${n100(u.rigor)}/100)`, `과제·경쟁 강도가 매우 높음 (${n100(u.rigor)}/100)`);
+  if (A.dorm === 'dorm') add('campus', u.dorm, `기숙사·레지덴셜 칼리지 문화가 강해 4년 내내 캠퍼스 라이프 (${n100(u.dorm)}/100)`, `통학생 중심 대학(기숙사 문화 ${n100(u.dorm)}/100)이라 기숙사는 보통 1학년까지`);
+  else add('campus', 1-u.dorm, `학교 밖 자취·통학이 일반적 (기숙사 문화 ${n100(u.dorm)}/100)`, `4년 기숙사가 기본(${n100(u.dorm)}/100)이라 자취는 어려움`);
+  (A.act||[]).forEach(a => add('campus', u.act[a], `${ACT_KO[a]} 활동이 활발 (${n100(u.act[a])}/100)`, `${ACT_KO[a]}는 약한 편 (${n100(u.act[a])}/100)`));
+  if (A.arch === 'gothic') add('campus', u.gothic, `고딕·벽돌 건물과 잔디밭의 클래식 캠퍼스`, `현대식 캠퍼스라 고풍스러운 느낌은 없음`);
+  else add('campus', 1-u.gothic, `통유리·최신 시설의 현대식 캠퍼스`, `오래된 고딕 건물 위주라 최신식 느낌은 덜함`);
+  const order = ['S','M','L'], dist = Math.abs(order.indexOf(A.size) - order.indexOf(u.size));
+  add('campus', dist === 0 ? 1 : dist === 1 ? 0.5 : 0, `${SIZE_KO[u.size]} 규모, 네 희망과 일치`, `${SIZE_KO[u.size]} 규모라 네가 원한 ${SIZE_KO[A.size]}와 달라`);
+  // 선택: 요소별로 돌아가며 하나씩 뽑아 한 요소에 몰리지 않게 한다. 네가 가중치로 고른 요소가 먼저.
+  // good은 적합도 0.6 이상에서 4개, bad는 0.4 이하에서 2개.
+  const ranked = A.weights||[];
+  const factorOrder = ranked.concat(Object.keys(FACTORS).filter(k => !ranked.includes(k)));
+  const pickRound = (pool, n, desc) => {
+    const byF = {}; pool.forEach(it => (byF[it.f] = byF[it.f] || []).push(it));
+    for (const f in byF) byF[f].sort((a,b) => desc ? b.score - a.score : a.score - b.score);
+    const out = [];
+    for (let round = 0; out.length < n; round++){
+      let took = false;
+      for (const f of factorOrder){ const it = (byF[f] || [])[round]; if (it && out.length < n){ out.push(it); took = true; } }
+      if (!took) break;
+    }
+    return out;
+  };
+  const good = pickRound(items.filter(it => it.score >= 0.6), 4, true).map(it=>it.good);
+  const bad = pickRound(items.filter(it => it.score <= 0.4), 2, false).map(it=>it.bad);
+  const fitLine = {reach:`입학 난이도가 네 성적대보다 높아서 도전 지원. 합격하면 가장 큰 도약`,
+    match:`입학 난이도와 네 성적대가 맞는 적정 지원`,
+    safe:`입학 난이도가 네 성적대보다 낮아 안정 지원으로 두기 좋음`}[r.fit];
+  return {good, bad, fitLine};
+}
+
+// 지역 단위 설명: 그 지역에서 조건을 통과한 대학들의 평균 지표를 학생 답변과 대조한다.
+function explainRegion(rg){
+  const us = rg.unis.map(r => r.u), all = UNIS.filter(u => u.s === rg.s);
+  const avg = f => mean(us.map(f)), mx = f => Math.max(...us.map(f));
+  const items = [];
+  const add = (score, good, bad) => items.push({score, good, bad});
+  const cities = rg.cities.join('·');
+  const v1 = (A.vibe||[])[0];
+  if (v1) add(avg(u => u.vibe[v1]), `${cities}: 네가 1순위로 고른 ${VIBE_KO[v1]} 성격이 강한 도시 (${n100(avg(u=>u.vibe[v1]))}/100)`, `${VIBE_KO[v1]} 분위기와는 거리가 있는 지역 (${n100(avg(u=>u.vibe[v1]))}/100)`);
+  const cl = A.climate||[];
+  const clim = us[0].clim;
+  if (!cl.includes('any')) add(cl.includes(clim) ? 1 : 0, `${CLIM_KO[clim]}, 네가 고른 날씨 조건 그대로`, `날씨는 ${josa(CLIM_KO[clim],'이라','라')} 네 선호와 달라`);
+  if (A.safety === 'high') add(avg(u=>u.safety), `치안 지수 평균 ${n100(avg(u=>u.safety))}/100, 밤에도 안심되는 지역`, `치안 지수 평균 ${n100(avg(u=>u.safety))}/100으로 도시 주의 구역이 있음`);
+  if (A.korean === 'yes') add(avg(u=>u.kor), `한인 인프라 ${n100(avg(u=>u.kor))}/100, 한인 마트·커뮤니티가 가까움`, `한인 인프라가 약한 지역 (${n100(avg(u=>u.kor))}/100)`);
+  else add(1-avg(u=>u.kor), `한국인이 적어 로컬 몰입에 좋은 지역 (한인 비중 ${n100(avg(u=>u.kor))}/100)`, `한인 비중이 높은 지역 (${n100(avg(u=>u.kor))}/100)`);
+  if (A.flight === 'direct') add(mx(u=>u.flight), `인천 직항 공항이 있는 권역, 귀국이 편함`, `인천 직항이 없어 귀국 때 경유 필요`);
+  if (A.transit === 'transit') add(avg(u=>u.transit), `대중교통 지수 평균 ${n100(avg(u=>u.transit))}/100, 차 없이 생활 가능`, `대중교통이 약해(${n100(avg(u=>u.transit))}/100) 자차가 필요한 지역`);
+  const cap = {value:6500, standard:9500, unlimited:Infinity}[A.budget];
+  const inBudget = all.filter(u => u.cost <= cap);
+  const lo = Math.min(...all.map(u=>u.cost)), hi = Math.max(...all.map(u=>u.cost));
+  add(inBudget.length ? 0.6 + 0.1*Math.min(inBudget.length,4) : 0, `예산 안 대학 ${inBudget.length}곳 (이 지역 연 ${manwon(lo)}${lo!==hi?`~${manwon(hi)}`:''})`, `이 지역 대학은 연 ${manwon(lo)}부터라 네 예산 상한(${manwon(cap)})을 넘어`);
+  if (A.exp === 'coop') add(avg(u=>u.coop), `Co-op·유급 인턴십이 강한 대학이 모여 있음 (평균 ${n100(avg(u=>u.coop))}/100)`, `Co-op 프로그램이 약한 지역 (평균 ${n100(avg(u=>u.coop))}/100)`);
+  if (A.exp === 'research') add(avg(u=>u.research), `연구 중심 대학이 모여 있어 랩 기회가 많음 (평균 ${n100(avg(u=>u.research))}/100)`, `연구 인프라가 약한 지역 (평균 ${n100(avg(u=>u.research))}/100)`);
+  if (A.goal === 'CA' && rg.info.k === 'CA') add(avg(u=>u.cCA), `PGWP 3년 + ${rg.info.ko} 주정부 이민 프로그램(PNP)으로 정착에 유리`, `이민 가산점이 약한 편`);
+  if (A.goal === 'US' && rg.info.k === 'US') add(avg(u=>u.cUS), `졸업 후 OPT·현지 취업 네트워크가 강한 지역 (평균 ${n100(avg(u=>u.cUS))}/100)`, `현지 취업 네트워크가 약한 지역 (평균 ${n100(avg(u=>u.cUS))}/100)`);
+  const good = items.filter(it => it.score >= 0.6).sort((a,b)=>b.score-a.score).slice(0,3).map(it=>it.good);
+  const bad = items.filter(it => it.score <= 0.4).sort((a,b)=>a.score-b.score).slice(0,1).map(it=>it.bad);
+  return {good, bad};
+}
+
+// 복사용 텍스트 리포트: 화면에 보이는 지역·대학 설명을 전부 담는다
+function buildReport(pass, regions, considered){
+  const L = [];
+  const budgetKo = {value:'가성비(~6,500만)',standard:'표준(~9,500만)',unlimited:'제한 없음'}[A.budget];
+  const goalKo = {US:'미국만',CA:'캐나다만',return:'미국+캐나다'}[A.goal];
+  L.push('[주부터 고르는 대학 매칭 결과]');
+  L.push(`조건: ${goalKo} · 예산 ${budgetKo} · ${considered}개 대학 중 ${pass.length}개 통과`);
+  L.push(`가중치: ${(A.weights||[]).map((k,i)=>`${i+1}순위 ${FACTORS[k]} ×${[1.5,1.3,1.1][i]}`).join(', ')}`);
+  L.push('');
+  L.push('■ 지역 TOP 3');
+  regions.slice(0,3).forEach((rg,i) => {
+    const ex = explainRegion(rg);
+    L.push(`${i+1}. ${rg.info.ko} (${rg.info.k==='US'?'미국':'캐나다'}) ${Math.round(rg.score*100)}% · ${rg.cities.join('·')}`);
+    L.push(`   ${rg.info.tag}`);
+    L.push(`   추천 대학: ${rg.unis.slice(0,3).map(r=>`${r.u.n} ${r.pct}%`).join(', ')}`);
+    ex.good.forEach(t => L.push(`   ✓ ${t}`));
+    ex.bad.forEach(t => L.push(`   △ ${t}`));
+    L.push('');
+  });
+  L.push(`■ 대학 TOP ${Math.min(8, pass.length)}`);
+  pass.slice(0,8).forEach((r,i) => {
+    const ex = explain(r);
+    const fitKo = {reach:'도전',match:'적정',safe:'안정'}[r.fit];
+    L.push(`${i+1}. ${r.u.n} — ${r.u.c}, ${REGIONS[r.u.s].ko} · ${r.pct}% · ${fitKo} · ${{L:'대형 주립',M:'중형',S:'소규모 LAC'}[r.u.size]} · 연 ${manwon(r.u.cost)}${r.overBudget?' (예산 초과)':''}`);
+    L.push(`   요소 점수: ${Object.keys(FACTORS).map(k=>`${FACTORS[k]} ${Math.round(r.s[k]*100)}`).join(' / ')}`);
+    L.push('   왜 이 대학?');
+    ex.good.forEach(t => L.push(`   ✓ ${t}`));
+    if (ex.bad.length){ L.push('   아쉬운 점'); ex.bad.forEach(t => L.push(`   △ ${t}`)); }
+    L.push(`   → ${ex.fitLine}`);
+    L.push('');
+  });
+  L.push('비용은 국제학생 연간 학비+생활비 추정치(장학금 미포함), 샘플 데이터 기준.');
+  return L.join('\n');
+}
+
+function renderResults(){
+  topBar.hidden = true; nav.hidden = true;
+  document.getElementById('barFill').style.width = '100%';
+  const {pass, regions, considered} = runMatch();
+  const wChips = (A.weights||[]).map((k,i)=>`<span class="chip ${i===0?'w1':''}">${i+1}순위 <b>${FACTORS[k]}</b> ×${[1.5,1.3,1.1][i]}</span>`).join('');
+  const budgetKo = {value:'가성비(~6,500만)',standard:'표준(~9,500만)',unlimited:'제한 없음'}[A.budget];
+  const goalKo = {US:'미국만',CA:'캐나다만',return:'미국+캐나다'}[A.goal];
+  const regionHtml = regions.slice(0,3).map((rg,i)=>{
+    const c = rg.info.k === 'US' ? 'var(--us)' : 'var(--ca)';
+    return `<div class="region" style="--c:${c}">
+      <div class="name"><span class="flag">${rg.info.k==='US'?'🇺🇸 USA':'🇨🇦 CANADA'}</span>${esc(rg.info.ko)}<small>${rg.s}</small></div>
+      <div class="pct">${Math.round(rg.score*100)}%</div>
+      <div class="cities">${rg.cities.map(esc).join(' · ')}</div>
+      <div class="tag">${esc(rg.info.tag)}</div>
+      <div class="unis">추천 대학: ${rg.unis.slice(0,3).map(r=>`<b>${esc(r.u.n)}</b> ${r.pct}%`).join(' · ')}</div>
+      ${(() => { const ex = explainRegion(rg); return `
+      <div class="why">
+        <div class="why-h">왜 이 지역?</div>
+        <ul class="good">${ex.good.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+        ${ex.bad.length ? `<ul class="bad">${ex.bad.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      </div>`; })()}
+    </div>`;}).join('');
+  const uniHtml = pass.slice(0,8).map((r,i)=>{
+    const fitKo = {reach:'도전',match:'적정',safe:'안정'}[r.fit];
+    const ranked = A.weights||[];
+    const factors = Object.keys(FACTORS).map(k=>{
+      const hi = ranked.includes(k);
+      return `<div class="f"><span class="fl ${hi?'hi':''}">${FACTORS[k]}</span><span class="fb ${hi?'hi':''}"><i style="width:${Math.round(r.s[k]*100)}%"></i></span><span class="fv">${Math.round(r.s[k]*100)}</span></div>`;}).join('');
+    return `<article class="uni">
+      <div class="head"><span class="rank">${i+1}</span><div><div class="name">${esc(r.u.n)}</div><div class="loc">${esc(r.u.c)}, ${esc(REGIONS[r.u.s].ko)} · ${REGIONS[r.u.s].k==='US'?'🇺🇸':'🇨🇦'}</div></div><div class="pct">${r.pct}%</div></div>
+      <div class="badges"><span class="badge ${r.fit}">${fitKo}</span><span class="badge">${{L:'대형 주립',M:'중형',S:'소규모 LAC'}[r.u.size]}</span><span class="badge">연 ${manwon(r.u.cost)}</span>${r.overBudget?'<span class="badge over">예산 초과</span>':''}</div>
+      <div class="factors">${factors}</div>
+      ${(() => { const ex = explain(r); return `
+      <div class="why">
+        <div class="why-h">왜 이 대학?</div>
+        <ul class="good">${ex.good.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+        ${ex.bad.length ? `<div class="why-h bad-h">아쉬운 점</div><ul class="bad">${ex.bad.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+        <div class="fitline ${r.fit}">${esc(ex.fitLine)}</div>
+      </div>`; })()}
+    </article>`;}).join('');
+  main.innerHTML = `
+  <div class="res-head">
+    <div class="eyebrow">MATCHING RESULT</div>
+    <h1>너에게 맞는 주는<br>${esc(regions[0].info.ko)}${regions[1]?`, 그리고 ${esc(regions[1].info.ko)}`:''}</h1>
+    <p>${goalKo} · 예산 ${budgetKo} 기준으로 ${considered}개 대학 중 ${pass.length}개가 조건을 통과했어. 매칭률은 6개 요소별 코사인 유사도의 가중 평균.</p>
+    <div class="chips">${wChips}</div>
+  </div>
+  <section class="block"><h2>지역 TOP 3 <small>주(州)/도별 상위 2개 대학 평균</small></h2><div class="regions">${regionHtml}</div></section>
+  <section class="block"><h2>대학 매칭 TOP ${Math.min(8,pass.length)} <small>파란 막대 = 네가 고른 가중치 요소</small></h2><div class="unis-list">${uniHtml}</div>
+    <p class="legend">도전/적정/안정은 네 성적대와 대학 입학 난이도를 비교한 표시. 비용은 국제학생 연간 학비+생활비 추정치(장학금 미포함)이며 샘플 데이터로 실제와 다를 수 있어.</p></section>
+  <div class="nav" style="position:static;background:none;padding-top:20px">
+    <button class="btn" id="copyBtn" type="button">결과 복사</button>
+    <button class="btn primary" id="againBtn" type="button">다시 하기</button>
+  </div>`;
+  document.getElementById('againBtn').onclick = () => { for (const k in A) delete A[k]; idx = -1; render(); };
+  document.getElementById('copyBtn').onclick = async () => {
+    const txt = buildReport(pass, regions, considered);
+    try { await navigator.clipboard.writeText(txt); toast('설명까지 전부 복사했어'); }
+    catch {
+      // 클립보드가 막힌 환경: 텍스트를 화면에 펼쳐서 직접 선택해 복사할 수 있게 한다
+      let ta = document.getElementById('reportText');
+      if (!ta){ ta = document.createElement('textarea'); ta.id = 'reportText'; ta.className = 'report'; ta.readOnly = true; ta.setAttribute('aria-label','매칭 결과 텍스트'); document.getElementById('copyBtn').closest('.nav').after(ta); }
+      ta.value = txt; ta.focus(); ta.select(); toast('자동 복사가 막혀 있어. 아래 글을 직접 복사해 줘');
+    }
+  };
+  window.scrollTo({top:0});
+}
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 1800); }
+
+calibratePopularity();
+render();
+</script>
+</body>
+</html>
