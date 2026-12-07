@@ -196,6 +196,39 @@ section.block > h2 small { font-size: 12px; color: var(--muted); font-weight: 40
 .fade { animation: fade .3s ease; }
 @keyframes fade { from { opacity: .4; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* consult: 관심 학교 체크 → 하단 바 → 신청 시트 */
+.uni .pick { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; user-select: none; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; margin-left: auto; }
+.uni .pick input { accent-color: var(--g3); width: 14px; height: 14px; margin: 0; }
+.uni .pick.on { color: var(--g3); border-color: var(--g3); background: rgba(47,208,192,.08); }
+.pickbar { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; padding: 10px 0 14px; background: linear-gradient(to top, rgba(11,15,30,.98) 70%, transparent); }
+.pickbar .cnt { font-size: 13px; color: var(--muted); flex: 1; line-height: 1.35; }
+.pickbar .cnt b { color: var(--g3); }
+.pickbar .btn.primary { flex: 0 0 auto; padding: 12px 16px; }
+.sheet-bg { position: fixed; inset: 0; background: rgba(5,8,18,.72); display: grid; place-items: end center; z-index: 20; }
+.sheet { width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 22px 22px 0 0; padding: 18px 18px 28px; animation: fade .25s ease; }
+.sheet h2 { font-size: 20px; margin: 0 0 4px; }
+.sheet .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; line-height: 1.5; }
+.sheet .sh { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .04em; margin: 14px 0 8px; }
+.tiers { display: grid; gap: 8px; }
+.tier { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 13px; }
+.tier .tn { font-weight: 700; }
+.tier .tp { color: var(--g3); font-weight: 700; white-space: nowrap; }
+.tier .ts { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.sel-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sel-chips .chip { color: var(--ink); border-color: var(--g3); }
+.sel-chips .none { font-size: 13px; color: var(--muted); }
+.field { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+.field input, .field select, .field textarea { font: inherit; font-size: 15px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; width: 100%; }
+.field textarea { min-height: 80px; resize: vertical; }
+.field.row { grid-template-columns: 120px 1fr; align-items: end; }
+.consent { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--muted); margin: 4px 0 14px; line-height: 1.5; }
+.consent input { margin-top: 3px; accent-color: var(--accent); flex: 0 0 auto; }
+.sheet .err { color: var(--warn); font-size: 13px; min-height: 18px; margin-bottom: 6px; }
+.sheet .nav { position: static; background: none; padding: 4px 0 0; }
+.done { text-align: center; padding: 24px 0 10px; }
+.done .big { font-size: 44px; margin-bottom: 8px; }
+.done p { color: var(--muted); font-size: 14px; }
 </style>
 </head>
 <body>
@@ -982,7 +1015,7 @@ function renderResults(){
       return `<div class="f"><span class="fl ${hi?'hi':''}">${FACTORS[k]}</span><span class="fb ${hi?'hi':''}"><i style="width:${Math.round(r.s[k]*100)}%"></i></span><span class="fv">${Math.round(r.s[k]*100)}</span></div>`;}).join('');
     return `<article class="uni">
       <div class="head"><span class="rank">${i+1}</span><div><div class="name">${esc(r.u.n)}</div><div class="loc">${esc(r.u.c)}, ${esc(REGIONS[r.u.s].ko)} · ${REGIONS[r.u.s].k==='US'?'🇺🇸':'🇨🇦'}</div></div><div class="pct">${r.pct}%</div></div>
-      <div class="badges"><span class="badge ${r.fit}">${fitKo}${selStr(r.u)?' · '+selStr(r.u):''}</span><span class="badge">${{L:'대형 주립',M:'중형',S:'소규모 LAC'}[r.u.size]}</span><span class="badge">${priceStr(r.u)} · 연 ${manwon(r.u.cost)}</span>${r.overBudget?'<span class="badge over">예산 초과</span>':''}</div>
+      <div class="badges"><span class="badge ${r.fit}">${fitKo}${selStr(r.u)?' · '+selStr(r.u):''}</span><span class="badge">${{L:'대형 주립',M:'중형',S:'소규모 LAC'}[r.u.size]}</span><span class="badge">${priceStr(r.u)} · 연 ${manwon(r.u.cost)}</span>${r.overBudget?'<span class="badge over">예산 초과</span>':''}<label class="pick${picked.has(r.u.n)?' on':''}"><input type="checkbox" data-pick="${esc(r.u.n)}"${picked.has(r.u.n)?' checked':''}>관심 학교</label></div>
       <div class="factors">${factors}</div>
       ${(() => { const ex = explain(r); return `
       <div class="why">
@@ -1004,9 +1037,13 @@ function renderResults(){
     <p class="legend">도전/적정/안정은 네 성적대와 대학 입학 난이도를 비교한 표시. 비용은 2025-26 국제학생 학비+필수비용+기숙사·식비(장학금 미포함)를 ${fxNote()}로 환산한 값. 캐나다는 인문·자연계 기준이라 공대·CS는 20~40% 더 비싸. 개인 생활비에 따라 달라져. 치안 지수는 도시 폭력범죄율(FBI 2024 · 캐나다 통계청 CSI 2024), 한인 인프라는 광역권 한인 인구(센서스)와 대학별 한국 유학생 수를 합산한 값.</p></section>
   <div class="nav" style="position:static;background:none;padding-top:20px">
     <button class="btn" id="copyBtn" type="button">결과 복사</button>
-    <button class="btn primary" id="againBtn" type="button">다시 하기</button>
-  </div>`;
-  document.getElementById('againBtn').onclick = () => { for (const k in A) delete A[k]; idx = -1; render(); };
+    <button class="btn" id="againBtn" type="button">다시 하기</button>
+  </div>
+  <div class="pickbar" id="pickbar"><div class="cnt" id="pickCnt"></div><button class="btn primary" id="pickGo" type="button">상담 신청</button></div>`;
+  document.getElementById('againBtn').onclick = () => { for (const k in A) delete A[k]; picked.clear(); idx = -1; render(); };
+  main.querySelectorAll('input[data-pick]').forEach(cb => cb.onchange = () => { const n = cb.dataset.pick; cb.checked ? picked.add(n) : picked.delete(n); cb.closest('.pick').classList.toggle('on', cb.checked); updatePickbar(); });
+  document.getElementById('pickGo').onclick = () => openConsult(pass, regions);
+  updatePickbar();
   document.getElementById('copyBtn').onclick = async () => {
     const txt = buildReport(pass, regions, considered);
     try { await navigator.clipboard.writeText(txt); toast('설명까지 전부 복사했어'); }
@@ -1019,6 +1056,98 @@ function renderResults(){
   };
   window.scrollTo({top:0});
 }
+
+// ---------- 상담 신청 ----------
+// 서비스 범위·가격은 CONSULT만 고치면 된다. price가 비어 있으면 '상담 시 안내'로 표시.
+const CONSULT = {
+  provider: 'State First',
+  retention: '상담 종료 후 1년',
+  tiers: [
+    {name:'진단 상담 · 30분', scope:'매칭 결과 리뷰, 성적대별 도전·적정·안정 리스트 조정, 질문 답변', price:'무료'},
+    {name:'학교 리스트 설계', scope:'주·대학 최종 8~12곳 확정, 전공별 입학 요건·마감 정리, 4년 비용 시뮬레이션', price:''},
+    {name:'원서 패키지', scope:'에세이 첨삭, 추천서·서류 체크, 제출까지 일정 관리', price:''},
+  ],
+};
+// Firebase 웹 설정은 공개값(API 키는 프로젝트 식별자이고, 쓰기 권한은 Firestore 규칙이 통제).
+const FIREBASE = {projectId:'state-first', appId:'1:912625594520:web:18b5d337e85a7854c560ed', apiKey:'AIzaSyADe-_ohsbk0KGwbeF953speTEyF5EE54s'};
+const picked = new Set();
+
+function updatePickbar(){
+  const c = document.getElementById('pickCnt'); if (!c) return;
+  c.innerHTML = picked.size ? `<b>${picked.size}곳</b> 선택했어.<br>이 학교들로 상담을 신청할 수 있어` : `마음에 드는 학교에 <b>관심 학교</b>를 체크하고<br>상담을 신청해 봐`;
+}
+
+function openConsult(pass, regions){
+  const prev = document.querySelector('.sheet-bg'); if (prev) prev.remove();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  const tiers = CONSULT.tiers.map(t => `<div class="tier"><span class="tn">${esc(t.name)}</span><span class="tp">${esc(t.price || '상담 시 안내')}</span><span class="ts">${esc(t.scope)}</span></div>`).join('');
+  const chips = () => picked.size ? [...picked].map(n => `<span class="chip">${esc(n)}</span>`).join('') : `<span class="none">아직 고른 학교가 없어도 괜찮아. 결과 전체를 보고 함께 골라줄게.</span>`;
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle">상담 신청</h2>
+    <p class="sub">${esc(CONSULT.provider)}가 네 설문 응답과 매칭 결과를 미리 읽고 연락할게. 결과 화면에서 고른 학교가 함께 전달돼.</p>
+    <div class="sh">상담 범위와 비용</div>
+    <div class="tiers">${tiers}</div>
+    <div class="sh">함께 전달되는 관심 학교</div>
+    <div class="sel-chips">${chips()}</div>
+    <form id="consultForm" novalidate>
+      <div class="sh">연락 정보</div>
+      <label class="field">이름 (학생 또는 학부모)<input name="name" maxlength="40" autocomplete="name" required></label>
+      <div class="field row"><label class="field" style="margin:0">연락 수단<select name="contactType"><option value="kakao">카카오톡 ID</option><option value="email">이메일</option><option value="phone">전화번호</option></select></label><label class="field" style="margin:0">연락처<input name="contact" maxlength="80" autocomplete="off" required></label></div>
+      <label class="field">학년<select name="grade"><option>고1</option><option>고2</option><option selected>고3</option><option>재수·검정고시</option><option>편입·대학 재학</option><option>학부모</option></select></label>
+      <label class="field">궁금한 점이나 상황 (선택)<textarea name="memo" maxlength="1000" placeholder="예: 공대 지원 예정, 장학금 가능성이 궁금해요"></textarea></label>
+      <label class="consent"><input type="checkbox" name="consent"><span>이름·연락처·설문 응답·매칭 결과를 상담 목적으로만 수집·이용하고, ${esc(CONSULT.retention)} 보관 후 삭제하는 데 동의해. 동의하지 않으면 신청할 수 없어.</span></label>
+      <div class="err" id="consultErr" role="alert"></div>
+      <div class="nav"><button class="btn" type="button" id="sheetClose">닫기</button><button class="btn primary" type="submit" id="sheetSend">신청 보내기</button></div>
+    </form>
+  </div>`;
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  bg.addEventListener('click', e => { if (e.target === bg) close(); });
+  bg.querySelector('#sheetClose').onclick = close;
+  document.addEventListener('keydown', function onEsc(e){ if (e.key === 'Escape'){ close(); document.removeEventListener('keydown', onEsc); } });
+  const form = bg.querySelector('#consultForm'), err = bg.querySelector('#consultErr'), send = bg.querySelector('#sheetSend');
+  form.querySelector('[name=name]').focus();
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(form);
+    const name = (f.get('name')||'').trim(), contact = (f.get('contact')||'').trim(), contactType = f.get('contactType'), grade = f.get('grade'), memo = (f.get('memo')||'').trim();
+    if (!name) return err.textContent = '이름을 적어줘.';
+    if (contact.length < 3) return err.textContent = '연락처를 적어줘.';
+    if (contactType === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) return err.textContent = '이메일 형식을 확인해줘.';
+    if (!f.get('consent')) return err.textContent = '개인정보 수집·이용에 동의해야 신청할 수 있어.';
+    err.textContent = ''; send.disabled = true; send.textContent = '보내는 중…';
+    try {
+      await submitInquiry({
+        name, contactType, contact, grade, memo, consent: true,
+        schools: [...picked],
+        answers: JSON.parse(JSON.stringify(A)),
+        results: { top: pass.slice(0,8).map(r => ({n:r.u.n, pct:r.pct, fit:r.fit})), regions: regions.slice(0,3).map(rg => ({s:rg.s, pct:Math.round(rg.score*100)})) },
+        ua: navigator.userAgent.slice(0,200), page: location.href.slice(0,200),
+      });
+      bg.querySelector('.sheet').innerHTML = `<div class="done"><div class="big">📨</div><h2>신청을 받았어</h2><p>${esc(name)} 님, ${esc({kakao:'카카오톡',email:'이메일',phone:'전화'}[contactType])}로 곧 연락할게.<br>관심 학교 ${picked.size}곳과 매칭 결과를 함께 전달했어.</p><div class="nav"><button class="btn primary" type="button" id="sheetDone">확인</button></div></div>`;
+      bg.querySelector('#sheetDone').onclick = close;
+    } catch (ex) {
+      console.error(ex);
+      err.textContent = '전송에 실패했어. 잠시 뒤 다시 시도하거나 결과 복사로 보내줘.';
+      send.disabled = false; send.textContent = '신청 보내기';
+    }
+  };
+}
+
+// Firebase SDK는 신청 시점에만 불러온다(첫 화면 로딩에 영향 없음). Firestore 규칙이 create만 허용.
+let _db;
+async function submitInquiry(data){
+  if (!_db){
+    const [{initializeApp}, fs] = await Promise.all([
+      import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-lite.js'),
+    ]);
+    _db = { fs, db: fs.getFirestore(initializeApp(FIREBASE)) };
+  }
+  const {fs, db} = _db;
+  await fs.addDoc(fs.collection(db, 'inquiries'), {...data, createdAt: fs.serverTimestamp()});
+}
+
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 1800); }
 
 calibratePopularity();

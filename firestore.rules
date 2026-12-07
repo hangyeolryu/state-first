@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 상담 신청: 누구나 1건 생성만 가능. 읽기·수정·삭제는 콘솔(관리자)에서만.
+    match /inquiries/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name','contactType','contact','grade','memo','schools','answers','results','consent','ua','page','createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40
+        && request.resource.data.contactType in ['kakao','email','phone']
+        && request.resource.data.contact is string && request.resource.data.contact.size() >= 3 && request.resource.data.contact.size() <= 80
+        && request.resource.data.grade is string && request.resource.data.grade.size() <= 20
+        && request.resource.data.memo is string && request.resource.data.memo.size() <= 1000
+        && request.resource.data.schools is list && request.resource.data.schools.size() <= 12
+        && request.resource.data.answers is map && request.resource.data.results is map
+        && request.resource.data.consent == true
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 200
+        && request.resource.data.page is string && request.resource.data.page.size() <= 200
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
