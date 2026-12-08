@@ -1,0 +1,6 @@
+node_modules/
+# 수신 주소 등 배포 파라미터(firebase deploy 시 자동 생성). 개인 주소라 커밋하지 않음
+.env
+.env.*
+!.env.example
+*.log

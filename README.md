@@ -18,6 +18,7 @@
   - 전공 강점: 미국은 US News 2027 학부 프로그램 순위(공학·CS·경영·심리·경제), 캐나다는 Maclean's 2025 프로그램 top 20(공학·CS·경영). STEM=max(공학, CS), 경영, 인문사회=max(심리, 경제; 미국만). 순위 목록 밖이면 추정치를 0.65로 상한. 카드에는 원래 순위를 그대로 표기
   - 예술·일상 취미 동아리, 바이오·디자인 전공 강점 지표는 추정치(적합한 공개 순위 없음)
 - 상담 신청: 결과 화면에서 관심 학교를 체크하고 하단 "상담 신청"으로 이름·연락처·학년·메모를 보내면 Firestore `inquiries` 컬렉션에 저장(선택 학교·설문 응답·매칭 결과 포함). 규칙은 `firestore.rules`(생성만 허용, 읽기는 콘솔). 서비스 범위·가격 문구는 `index.html`의 `CONSULT` 객체에서 수정
+  - 접수 알림: `functions/index.js`의 `notifyInquiry`(2세대, Node 20, us-central1)가 `inquiries` 생성 시 Firebase 확장 "Trigger Email from Firestore"(firestore-send-email)가 감시하는 `mail` 컬렉션에 메일 문서를 써서 운영자에게 이메일을 보낸다(이름·연락처·학년·메모·관심 학교·매칭 TOP 8·지역 TOP 3·접수 시각 KST, 신청자 이메일은 replyTo). 필요한 계정 설정: ① 프로젝트를 Blaze 요금제로 전환, ② `firebase ext:install firebase/firestore-send-email`(SMTP 연결 URI·발신 주소 입력, 컬렉션은 `mail`), ③ 수신 주소는 배포 파라미터 `NOTIFY_TO`(쉼표로 여러 개; `firebase deploy --only functions` 때 묻거나 `functions/.env.state-first`에 저장, 예시는 `functions/.env.example`), ④ `firebase deploy --only functions`. 로컬 확인: `functions/.env.local`에 `NOTIFY_TO=…`를 두고 `cd functions && npm install && npm test`(에뮬레이터에서 문서 생성→함수→`mail` 문서 생성까지 검사)
 
 로컬 실행:
 
