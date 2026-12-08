@@ -1,0 +1,25 @@
+{
+  "display_information": {
+    "name": "State First 알림",
+    "description": "State First 상담 신청이 접수되면 운영 채널에 알려주는 앱",
+    "background_color": "#0b0f1e"
+  },
+  "features": {
+    "bot_user": {
+      "display_name": "State First 알림",
+      "always_online": false
+    }
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": [
+        "incoming-webhook"
+      ]
+    }
+  },
+  "settings": {
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}
