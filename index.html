@@ -106,6 +106,19 @@ main { flex: 1; padding: 8px 0 24px; }
 
 .hint { font-size: 13px; color: var(--muted); margin-top: 10px; }
 
+/* text 문항: 희망 대학 자동완성(input + 자체 드롭다운), 주관식(textarea) */
+.textq { position: relative; }
+.textq input, .textq textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; width: 100%; transition: border-color .15s; }
+.textq input:focus, .textq textarea:focus { border-color: var(--accent); outline: none; }
+.textq textarea { min-height: 160px; resize: vertical; line-height: 1.55; }
+.textq .ac { position: absolute; left: 0; right: 0; top: 100%; margin: 6px 0 0; padding: 4px 0; list-style: none; background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; z-index: 4; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+.textq .ac li { padding: 10px 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
+.textq .ac li small { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.textq .ac li[aria-selected="true"], .textq .ac li:hover { background: var(--soft); }
+.textq .status { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 20px; }
+.textq .status.ok { color: var(--g3); }
+.textq .count { text-align: right; font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
 /* intro: 글래스 카드 한 장 안에 브랜드, 캐치프레이즈, 특징 3개, 그라데이션 CTA */
 .hero { margin: 28px 0 16px; padding: 28px 22px 24px; background: rgba(20, 26, 46, .72); border: 1px solid rgba(255,255,255,.08); border-radius: 24px; box-shadow: 0 30px 80px rgba(0,0,0,.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); text-align: center; }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: .02em; font-size: 15px; }
@@ -189,6 +202,11 @@ section.block > h2 small { font-size: 12px; color: var(--muted); font-weight: 40
 .uni .fitline.safe { border-left-color: var(--us); }
 .uni .meta { font-size: 12px; color: var(--muted); margin-top: 6px; }
 @media (max-width: 380px) { .factors { grid-template-columns: 1fr; } }
+/* 희망 대학과 비슷한 학교 */
+.uni .pct small { display: block; font-family: var(--body); font-size: 11px; color: var(--muted); margin-top: 4px; text-align: right; font-weight: 400; }
+.uni.sim .pct { color: var(--g3); }
+.dream-note { margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.dream-note b { color: var(--ink); }
 .legend { font-size: 12px; color: var(--muted); margin-top: 10px; }
 .report { width: 100%; min-height: 260px; margin: 4px 0 24px; padding: 12px; font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; resize: vertical; }
 .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; }
@@ -479,6 +497,7 @@ const Q = [
  {id:'major',part:3,type:'multi',max:3,title:'관심 있는 전공 방향은?',desc:'최대 3개.',opts:[
    {v:'stem',ico:'🤖',t:'STEM / AI / 공학'},{v:'biz',ico:'📈',t:'경영 / 금융'},{v:'design',ico:'🎨',t:'디자인 / 예술'},
    {v:'bio',ico:'🧬',t:'바이오 / 헬스케어'},{v:'hum',ico:'📚',t:'인문 / 사회과학'},{v:'explore',ico:'🧭',t:'아직 탐색 중'}]},
+ {id:'dream',part:3,type:'text',title:'가고 싶은 대학이 있다면?',desc:'이름을 적으면 데이터에 있는 학교는 자동완성돼. 결과에서 그 학교와 비슷한 학교도 같이 보여줄게. 없으면 건너뛰어도 돼.',optional:true,placeholder:'예: UBC, 토론토대, 미시간',maxlength:60},
  {id:'exp',part:3,type:'single',title:'대학 다니면서 가장 기대하는 경험은?',opts:[
    {v:'coop',ico:'💵',t:'실무 & 수익형',d:'Co-op·유급 인턴십으로 학기 중에도 일하며 커리어와 용돈 챙기기'},
    {v:'research',ico:'🔬',t:'연구 & 학문형',d:'교수님 랩실에서 깊이 있는 연구, 대학원 준비'},
@@ -505,8 +524,91 @@ const Q = [
    {v:'career',ico:'🧑‍💻',t:'인턴십 & 졸업 후 취업·이민 유리함'},
    {v:'cost',ico:'🧮',t:'합리적인 학비와 생활비'},
    {v:'campus',ico:'🎒',t:'나와 맞는 캠퍼스 분위기 & 동아리'}]},
+ {id:'note',part:4,type:'text',multiline:true,maxlength:500,title:'더 알려주고 싶은 게 있다면?',desc:'성적·예산 상황, 꼭 피하고 싶은 것, 궁금한 점 등 자유롭게. 상담 신청 메모에 그대로 담겨. 건너뛰어도 돼.',optional:true,placeholder:'예: 장학금 없이는 어려워요. 공대 지원 예정이고, 겨울이 너무 추운 곳은 피하고 싶어요.'},
 ];
 const FACTORS = {life:'라이프스타일',clim:'날씨·치안',rank:'네임밸류',career:'커리어·비자',cost:'가성비',campus:'캠퍼스 핏'};
+
+// ---------- 희망 대학 자동완성 ----------
+// 한국어 표기·약칭 별칭. 대학 이름(n)·도시(c)와 함께 검색되며, 공백·하이픈·점·따옴표·대소문자는 무시한다.
+const UNI_ALIAS = {
+ 'UC Berkeley':['버클리','UCB','Berkeley','University of California Berkeley','캘리포니아 버클리'],
+ 'UCLA':['University of California Los Angeles','캘리포니아 로스앤젤레스','유씨엘에이'],
+ 'Stanford':['스탠퍼드','스탠포드','Stanford University'],
+ 'Pomona College':['포모나','Pomona'],
+ 'University of Washington':['UW','유덥','워싱턴대','워싱턴 대학교','UDub','University of Washington Seattle'],
+ 'University of Michigan':['미시간','미시간대','UMich','Michigan','Michigan Ann Arbor'],
+ 'UNC Chapel Hill':['노스캐롤라이나','채플힐','UNC','University of North Carolina'],
+ 'UT Austin':['텍사스 오스틴','University of Texas at Austin','UT','텍사스대'],
+ 'Rice University':['라이스','Rice'],
+ 'NYU':['뉴욕대','New York University'],
+ 'Columbia University':['컬럼비아','콜롬비아','Columbia'],
+ 'MIT':['엠아이티','Massachusetts Institute of Technology','매사추세츠 공대'],
+ 'Northeastern University':['노스이스턴','Northeastern','NEU'],
+ 'Williams College':['윌리엄스','Williams'],
+ 'CU Boulder':['콜로라도 볼더','University of Colorado Boulder','콜로라도대','Colorado Boulder'],
+ 'Georgia Tech':['조지아텍','조지아 공대','Georgia Institute of Technology'],
+ 'University of Florida':['플로리다대','UF','플로리다'],
+ 'UIUC':['일리노이','일리노이대','University of Illinois Urbana-Champaign','어바나샴페인','Illinois'],
+ 'University of Chicago':['시카고대','UChicago','시카고 대학교'],
+ 'Penn State':['펜스테이트','펜실베이니아 주립대','Pennsylvania State University','PSU'],
+ 'Drexel University':['드렉셀','Drexel'],
+ 'Purdue University':['퍼듀','Purdue'],
+ 'UW\u2013Madison':['UW-Madison','위스콘신','위스콘신 매디슨','University of Wisconsin','매디슨','Wisconsin'],
+ 'Arizona State':['애리조나 주립대','ASU','Arizona State University'],
+ 'University of Toronto':['토론토대','토론토 대학교','토론토대학','UofT','U of T','Toronto'],
+ 'University of Waterloo':['워털루','워털루대','Waterloo','UWaterloo'],
+ 'Western University':['웨스턴','웨스턴대','Western','UWO','Western Ontario'],
+ 'McMaster University':['맥마스터','맥매스터','McMaster'],
+ 'Queen\u2019s University':["Queen's",'Queens','퀸스','퀸즈','퀸스대','퀸즈대'],
+ 'UBC':['University of British Columbia','브리티시컬럼비아','브리티시 컬럼비아대','밴쿠버대','유비씨'],
+ 'Simon Fraser University':['SFU','사이먼프레이저','사이먼 프레이저','Simon Fraser'],
+ 'University of Victoria':['UVic','빅토리아대','빅토리아 대학교','Victoria'],
+ 'McGill University':['맥길','맥길대','McGill'],
+ 'University of Alberta':['앨버타','알버타','앨버타대','UAlberta','U of A'],
+ 'University of Calgary':['캘거리','캘거리대','UCalgary','U of C'],
+ 'Dalhousie University':['댈하우지','달하우지','Dalhousie','Dal'],
+ 'University of Minnesota':['미네소타','미네소타대','UMN','Minnesota'],
+ 'Ohio State':['오하이오 주립대','오하이오 스테이트','OSU','Ohio State University'],
+ 'Virginia Tech':['버지니아텍','버지니아 공대','VT'],
+ 'University of Utah':['유타','유타대','Utah'],
+ 'University of Oregon':['오리건','오레곤','오리건대','UO','Oregon'],
+ 'University of Maryland':['메릴랜드','메릴랜드대','UMD','Maryland'],
+ 'NC State':['노스캐롤라이나 주립대','NCSU','North Carolina State University'],
+ 'University of Pittsburgh':['피츠버그','피츠버그대','Pitt'],
+ 'University of Arizona':['애리조나','애리조나대','UArizona','Arizona'],
+ 'Stony Brook (SUNY)':['스토니브룩','스토니 브룩','Stony Brook','SUNY Stony Brook'],
+ 'Texas A&M':['텍사스 A&M','텍사스 에이앤엠','TAMU','Texas A and M'],
+ 'Iowa State':['아이오와 주립대','아이오와 스테이트','Iowa State University'],
+ 'University of Georgia':['조지아대','UGA','조지아 대학교'],
+ 'UMass Amherst':['유매스','매사추세츠 애머스트','University of Massachusetts Amherst','UMass'],
+ 'Carleton University':['칼턴','칼튼','Carleton'],
+ 'Concordia University':['콘코디아','콩코디아','Concordia'],
+ 'Toronto Metropolitan University':['TMU','토론토 메트로폴리탄','라이어슨','Ryerson'],
+ 'University of Guelph':['궬프','겔프','Guelph'],
+ 'University of Manitoba':['매니토바','매니토바대','UManitoba','U of M'],
+ 'Memorial University':['메모리얼','뉴펀들랜드 메모리얼','MUN','Memorial University of Newfoundland'],
+ 'University of Saskatchewan':['서스캐처원','사스카츄완','USask','Saskatchewan'],
+ 'University of New Brunswick':['뉴브런즈윅','UNB','New Brunswick'],
+ 'Acadia University':['아카디아','Acadia'],
+ 'Bishop\u2019s University':["Bishop's",'비숍스','Bishops'],
+ 'Mount Allison University':['마운트 앨리슨','마운트앨리슨','Mount Allison','MtA'],
+ 'St. Francis Xavier University':['StFX','St FX','세인트 프랜시스 자비에르','세인트FX'],
+ 'SUNY Geneseo':['제네시오','Geneseo'],
+ 'UNC Asheville':['애슈빌','Asheville','UNCA'],
+ 'Truman State University':['트루먼','Truman State','Truman'],
+ 'York University':['요크대','요크 대학교','York'],
+ 'University of Ottawa':['오타와대','오타와 대학교','uOttawa','Ottawa U'],
+};
+const norm = s => String(s).toLowerCase().replace(/[\s\-\u2013.'\u2019&()]/g, '');
+const uniKeys = u => [u.n, u.c, ...(UNI_ALIAS[u.n] || [])];
+// 입력어를 이름·별칭·도시에 포함한 대학 최대 6개. 앞부분이 일치하는 쪽을 먼저 둔다.
+function matchUnis(q){
+  const k = norm(q); if (!k) return [];
+  return UNIS.map(u => { const keys = uniKeys(u).map(norm); const starts = keys.some(x => x.startsWith(k)); return starts || keys.some(x => x.includes(k)) ? {u, pri: starts ? 0 : 1} : null; })
+    .filter(Boolean).sort((a,b) => a.pri - b.pri || a.u.n.localeCompare(b.u.n)).slice(0, 6).map(m => m.u);
+}
+// 이름이나 별칭과 정확히 같으면 그 대학
+function exactUni(q){ const k = norm(q); return k ? (UNIS.find(u => uniKeys(u).some(x => norm(x) === k)) || null) : null; }
 
 // ---------- 상태 ----------
 const A = {}; // answers
@@ -533,6 +635,7 @@ function render(){
   else if (q.type === 'balance') html += renderBalance(q);
   else if (q.type === 'scale') html += renderScale(q);
   else if (q.type === 'money') html += renderMoney(q);
+  else if (q.type === 'text') html += renderText(q);
   else if (q.type === 'single' || q.type === 'multi' || q.type === 'rank') html += renderOptions(q);
   main.innerHTML = html;
   bind(q);
@@ -562,8 +665,8 @@ function renderIntro(){
     <div class="step"><span class="n">1</span><span class="s">나만의 바이브 & 성향<small>사회적 밀도, 학업 방식·강도, 한인 인프라</small></span></div>
     <div class="step"><span class="n">2</span><span class="s">도시 & 기후 라이프스타일<small>도시 규모, 날씨, 치안, 대중교통, 한국 직항</small></span></div>
     <div class="step"><span class="n">3</span><span class="s">캠퍼스 갓생 시뮬레이션<small>동아리, 스포츠, 캠퍼스 건축, 기숙사</small></span></div>
-    <div class="step"><span class="n">4</span><span class="s">학업 & 커리어 나침반<small>전공, Co-op·연구, OPT·PGWP</small></span></div>
-    <div class="step"><span class="n">5</span><span class="s">현실 조건 & 가중치<small>규모, 예산, 성적, 1~3순위 가중치</small></span></div>
+    <div class="step"><span class="n">4</span><span class="s">학업 & 커리어 나침반<small>전공, Co-op·연구, OPT·PGWP, 가고 싶은 대학</small></span></div>
+    <div class="step"><span class="n">5</span><span class="s">현실 조건 & 가중치<small>규모, 예산, 성적, 1~3순위 가중치, 자유 메모</small></span></div>
   </div>
   <p class="hint">매칭률은 예산·국가·성적으로 먼저 걸러낸 뒤, 응답을 6개 요소별 벡터로 바꿔 대학 메타데이터 벡터와 코사인 유사도를 구하고, 네가 고른 가중치를 곱해 계산해. 비용은 2025-26 공식 학비·기숙사비를 오늘 환율로 환산했고, 치안은 FBI·캐나다 통계청 범죄 통계, 한인 인프라는 센서스 한인 인구와 대학별 한국 유학생 수, 메트로·칼리지타운·테크 허브 지수는 광역권 인구·학생 비율·CBRE 테크 인력 통계, 자연 친화도는 국립·주립공원과 바다·스키장까지의 차량 시간과 인구밀도, 기숙사 문화는 교내 거주 비율(미국 CDS)·기숙사 수용률(캐나다), 스포츠 직관은 리그 수준과 평균 관중, 직접 운동은 레크리에이션 센터 면적과 클럽 스포츠 수, 커리어는 PitchBook 창업자 배출 순위와 학생 단체 수, 캠퍼스 건축은 설립 연도·사적 건물·건축 양식에서 계산했어. 입학 난이도는 미국은 최근 합격률, 캐나다는 Maclean's 신입생 평균 입학 성적 기준이야(대학 단위라 프로그램별로는 다를 수 있어). 네임밸류는 US News 2027(미국)·Maclean's 2026(캐나다) 종합 순위, 전공 강점은 US News·Maclean's 학부 프로그램 순위에서 계산했고, 카드에는 원래 순위를 그대로 적었어. 예술·일상 취미 동아리, 그리고 공개 순위가 없는 바이오·디자인 전공 강점만 추정치야.</p>`;
   document.getElementById('startBtn').onclick = () => { idx = 0; render(); };
@@ -605,6 +708,51 @@ function renderMoney(q){
     <p class="hint" id="moneyHint">${budgetCount(v)}</p>
   </div>`;
 }
+function renderText(q){
+  const v = q.id === 'dream' ? (A.dream?.n || '') : (A[q.id] || '');
+  if (q.multiline) return `<div class="textq">
+    <textarea id="textInput" maxlength="${q.maxlength}" placeholder="${esc(q.placeholder||'')}" aria-label="${esc(q.title)}">${esc(v)}</textarea>
+    <div class="count" id="textCount">${v.length} / ${q.maxlength}</div>
+  </div>`;
+  return `<div class="textq">
+    <input type="text" id="textInput" maxlength="${q.maxlength}" value="${esc(v)}" placeholder="${esc(q.placeholder||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(q.title)}" role="combobox" aria-expanded="false" aria-controls="acList" aria-autocomplete="list">
+    <ul class="ac" id="acList" role="listbox" hidden></ul>
+    <div class="status" id="textStatus"></div>
+  </div>`;
+}
+// 희망 대학 입력: 타이핑마다 후보를 띄우고, 고르거나 이름·별칭을 정확히 치면 matched:true, 아니면 적은 그대로 matched:false로 저장.
+function bindDream(q, inp){
+  const list = document.getElementById('acList'), status = document.getElementById('textStatus');
+  let items = [], hi = -1;
+  const setDream = (text, u) => {
+    const t = text.trim();
+    if (!t) delete A.dream;
+    else A.dream = u ? {n: u.n, matched: true} : {n: t.slice(0, q.maxlength), matched: false};
+    status.className = 'status' + (A.dream?.matched ? ' ok' : '');
+    status.textContent = !A.dream ? '' : A.dream.matched ? `✓ ${A.dream.n} — 데이터에 있어. 결과에서 비슷한 학교도 보여줄게` : '아직 데이터에 없는 학교야. 적은 그대로 저장하고 상담에서 같이 볼게';
+  };
+  const close = () => { list.hidden = true; list.innerHTML = ''; items = []; hi = -1; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); };
+  const pick = u => { inp.value = u.n; setDream(u.n, u); close(); };
+  const open = () => {
+    items = matchUnis(inp.value);
+    if (!items.length || (items.length === 1 && norm(items[0].n) === norm(inp.value))) return close();
+    hi = -1;
+    list.innerHTML = items.map((u,i) => `<li role="option" id="ac${i}" data-i="${i}" aria-selected="false"><span>${esc(u.n)}</span><small>${esc(u.c)} · ${REGIONS[u.s].k==='US'?'🇺🇸':'🇨🇦'} ${esc(REGIONS[u.s].ko)}</small></li>`).join('');
+    list.hidden = false; inp.setAttribute('aria-expanded', 'true');
+    list.querySelectorAll('li').forEach(li => li.onmousedown = e => { e.preventDefault(); pick(items[+li.dataset.i]); });
+  };
+  const highlight = d => { if (!items.length) return; hi = (hi + d + items.length) % items.length; list.querySelectorAll('li').forEach((li,i) => li.setAttribute('aria-selected', i === hi)); inp.setAttribute('aria-activedescendant', `ac${hi}`); };
+  inp.oninput = () => { setDream(inp.value, exactUni(inp.value)); open(); };
+  inp.onfocus = () => { if (inp.value) open(); };
+  inp.onblur = () => setTimeout(close, 120);
+  inp.onkeydown = e => {
+    if (e.key === 'ArrowDown'){ e.preventDefault(); if (list.hidden) open(); highlight(1); }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); highlight(-1); }
+    else if (e.key === 'Enter' && !list.hidden && items.length){ e.preventDefault(); e.stopPropagation(); pick(items[hi >= 0 ? hi : 0]); }
+    else if (e.key === 'Escape' && !list.hidden){ e.stopPropagation(); close(); }
+  };
+  setDream(inp.value, A.dream?.matched ? UNIS.find(u => u.n === A.dream.n) : exactUni(inp.value));
+}
 function renderOptions(q){
   const cur = A[q.id];
   const sel = q.type === 'single' ? (cur===undefined?[]:[cur]) : (cur||[]);
@@ -631,6 +779,12 @@ function bind(q){
     const inp = document.getElementById('moneyInput');
     A[q.id] = A[q.id] ?? q.def;
     inp.oninput = () => { A[q.id] = +inp.value; document.getElementById('moneyVal').textContent = budgetLabel(A[q.id]); document.getElementById('moneyHint').innerHTML = budgetCount(A[q.id]); };
+  } else if (q.type === 'text'){
+    const inp = document.getElementById('textInput');
+    if (q.multiline){
+      const cnt = document.getElementById('textCount');
+      inp.oninput = () => { const t = inp.value.slice(0, q.maxlength); if (t.trim()) A[q.id] = t.trim(); else delete A[q.id]; cnt.textContent = `${t.length} / ${q.maxlength}`; };
+    } else bindDream(q, inp);
   } else {
     main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       const raw = b.dataset.v; const o = q.opts.find(x => String(x.v) === raw); const v = o.v;
@@ -657,7 +811,7 @@ function updateNext(q){ nextBtn.disabled = !answered(q); }
 function go(d){ idx += d; if (idx < 0) idx = -1; render(); }
 nextBtn.onclick = () => { if (!nextBtn.disabled) go(1); };
 backBtn.onclick = () => go(-1);
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && idx >= 0 && idx < Q.length && !nextBtn.disabled && e.target.tagName !== 'BUTTON') go(1); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && idx >= 0 && idx < Q.length && !nextBtn.disabled && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'TEXTAREA') go(1); });
 
 // ---------- 매칭 엔진 ----------
 const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
@@ -800,6 +954,7 @@ function randomProfile(rand){
   const p = {};
   for (const q of Q){
     if (q.type === "mbti"){ p.mbti = {0: pick(["E","I",undefined])}; continue; }
+    if (q.type === "text") continue;
     if (q.type === "scale"){ p[q.id] = pick([1,2,3,4,5]); continue; }
     if (q.type === "money"){ p[q.id] = pick([4000,5000,6000,7000,8000,9000,10000,12000,BUDGET_MAX]); continue; }
     if (q.type === "multi"){ const n = q.exact || pick([1,2,q.max]); p[q.id] = pickN(q.opts.map(o=>o.v), n); if (q.id === "climate" && p[q.id].includes("any")) p[q.id] = ["any"]; continue; }
@@ -845,6 +1000,40 @@ function runMatch(){
     return {s, info: REGIONS[s], score, unis: rs, cities: [...new Set(rs.map(r=>r.u.c))]};
   }).sort((a,b)=>b.score-a.score);
   return {pass, regions, considered: all.length};
+}
+
+// ---------- 희망 대학과 비슷한 학교 ----------
+// 대학 특성값 20차원(전부 0~1)의 가중 정규화 유클리드 거리: 유사도 = 1 − √(Σw·(a−b)² / Σw). runMatch의 매칭 점수와는 독립.
+// 차원: vibe 4개, 규모, 한인, 네임밸류, 치안, 교통, 사교성, 학업 강도, 세미나, 기숙사, Co-op, 연구, 역사 캠퍼스, 기후 3개(원핫), 적설.
+const SIM_W = [1,1,1,1, 1, 1, 1.2, 1, 1, 1, 1, .7, .7, .7, .7, .6, .5,.5,.5, .5];
+function simVector(u){
+  return [u.vibe.metro, u.vibe.college, u.vibe.nature, u.vibe.tech, {S:0,M:.5,L:1}[u.size], u.kor, u.rank, u.safety, u.transit, u.social, u.rigor, u.sem, u.dorm, u.coop, u.research, u.gothic,
+    u.clim === 'sun' ? 1 : 0, u.clim === 'four' ? 1 : 0, u.clim === 'mild' ? 1 : 0, snowScore(u)];
+}
+function similarity(a, b){
+  const va = simVector(a), vb = simVector(b);
+  let num = 0, den = 0;
+  for (let i = 0; i < va.length; i++){ num += SIM_W[i] * (va[i]-vb[i])**2; den += SIM_W[i]; }
+  return 1 - Math.sqrt(num/den);
+}
+// 본인 학교를 뺀 상위 k개. 국가를 하나만 고른 학생에게는 그 국가 안에서만 찾는다(캐나다만 골랐는데 미국 학교를 권하지 않도록).
+function similarUnis(dream, k = 5){
+  const pool = UNIS.filter(u => u !== dream && (!A.goal || A.goal === 'return' || REGIONS[u.s].k === A.goal));
+  return pool.map(u => ({u, sim: similarity(dream, u)})).sort((a,b) => b.sim - a.sim).slice(0, k);
+}
+const dreamUni = () => A.dream?.matched ? (UNIS.find(u => u.n === A.dream.n) || null) : null;
+const FIT_KO = {reach:'도전',match:'적정',safe:'안정'};
+const SIZE_SHORT = {L:'대형 주립',M:'중형',S:'소규모 LAC'};
+const fitOf = u => u.sel > A.grade ? 'reach' : u.sel === A.grade ? 'match' : 'safe';
+const SIM_DIMS = [['metro','대도시'],['college','칼리지 타운'],['nature','자연 친화'],['tech','테크 허브'],['kor','한인 인프라'],['rank','네임밸류'],['safety','치안'],['transit','대중교통'],['social','사교적인 분위기'],['rigor','학업 강도'],['coop','Co-op·인턴십'],['research','연구'],['gothic','역사 캠퍼스']];
+// 두 학교가 함께 높은 특성(공통점)과 크게 다른 특성(차이)을 한 줄로
+function simWhy(a, b){
+  const val = (u,k) => k in u.vibe ? u.vibe[k] : u[k];
+  const common = SIM_DIMS.filter(([k]) => { const x = val(a,k), y = val(b,k); return Math.abs(x-y) < .15 && x >= .6 && y >= .6; }).map(([,ko]) => ko);
+  if (a.clim === b.clim) common.push({sun:'연중 따뜻한 기후',four:'뚜렷한 사계절',mild:'온화한 날씨'}[a.clim]);
+  if (a.size === b.size) common.push(`${SIZE_SHORT[b.size]} 규모`);
+  const diff = SIM_DIMS.filter(([k]) => Math.abs(val(a,k)-val(b,k)) >= .3).map(([k,ko]) => `${ko} ${val(b,k) > val(a,k) ? '더 높음' : '더 낮음'}`);
+  return `${common.length ? '공통점: ' + common.slice(0,4).join(' · ') : '전체 특성이 고르게 비슷해'}${diff.length ? ` / 차이: ${diff.slice(0,2).join(' · ')}` : ''}`;
 }
 
 const VIBE_KO = {metro:'메트로폴리탄',college:'칼리지 타운',nature:'자연 친화',tech:'테크 허브'};
@@ -1006,6 +1195,17 @@ function buildReport(pass, regions, considered){
     L.push(`   → ${ex.fitLine}`);
     L.push('');
   });
+  const dream = dreamUni();
+  if (dream){
+    L.push(`■ ${dream.n}와 비슷한 학교 (특성값 유사도, 매칭률과 별개)`);
+    similarUnis(dream).forEach(({u, sim}, i) => {
+      const r = pass.find(x => x.u === u);
+      L.push(`${i+1}. ${u.n} — ${u.c}, ${REGIONS[u.s].ko} · 유사도 ${n100(sim)}% · ${FIT_KO[fitOf(u)]}${selStr(u)?' ('+selStr(u)+')':''}${r?` · 매칭 ${pass.indexOf(r)+1}위 ${r.pct}%`:''} · ${rankStr(u)} · ${SIZE_SHORT[u.size]} · ${priceStr(u)} (연 ${manwon(u.cost)})`);
+      L.push(`   ${simWhy(dream, u)}`);
+    });
+    L.push('');
+  } else if (A.dream?.n){ L.push(`희망 대학: ${A.dream.n} (아직 데이터에 없음, 상담에서 확인)`); L.push(''); }
+  if (A.note){ L.push('■ 메모'); L.push(A.note); L.push(''); }
   L.push(`비용: 2025-26 국제학생 학비+필수비용+기숙사·식비(장학금 미포함), ${fxNote()} 환산. 캐나다는 인문·자연계 기준이라 공대·CS는 더 비쌈.`);
   return L.join('\n');
 }
@@ -1050,23 +1250,45 @@ function renderResults(){
         <div class="fitline ${r.fit}">${esc(ex.fitLine)}</div>
       </div>`; })()}
     </article>`;}).join('');
+  const dream = dreamUni();
+  const sims = dream ? similarUnis(dream) : [];
+  const simHtml = sims.map(({u, sim}, i) => {
+    const r = pass.find(x => x.u === u); const fit = fitOf(u);
+    return `<article class="uni sim">
+      <div class="head"><span class="rank">${i+1}</span><div><div class="name">${esc(u.n)}</div><div class="loc">${esc(u.c)}, ${esc(REGIONS[u.s].ko)} · ${REGIONS[u.s].k==='US'?'🇺🇸':'🇨🇦'}</div></div><div class="pct">${n100(sim)}%<small>유사도</small></div></div>
+      <div class="badges"><span class="badge ${fit}">${FIT_KO[fit]}${selStr(u)?' · '+selStr(u):''}</span>${r?`<span class="badge">매칭 ${pass.indexOf(r)+1}위 · ${r.pct}%</span>`:''}<span class="badge">${esc(rankStr(u))}${progStr(u)?' · '+esc(progStr(u)):''}</span><span class="badge">${SIZE_SHORT[u.size]}</span><span class="badge">${priceStr(u)} · 연 ${manwon(u.cost)}</span>${u.cost > budgetCap()?'<span class="badge over">예산 초과</span>':''}<label class="pick${picked.has(u.n)?' on':''}"><input type="checkbox" data-pick="${esc(u.n)}"${picked.has(u.n)?' checked':''}>관심 학교</label></div>
+      <div class="meta">${esc(simWhy(dream, u))}</div>
+    </article>`;
+  }).join('');
+  const dreamHtml = dream ? `<section class="block" id="similar"><h2>${esc(dream.n)}와 비슷한 학교 <small>특성값 거리 기준 · ${{US:'미국',CA:'캐나다'}[A.goal]||'미국+캐나다'} ${sims.length}곳</small></h2><div class="unis-list">${simHtml}</div>
+    <p class="legend">유사도는 도시 분위기·규모·한인 인프라·네임밸류·치안·교통·학업 강도·기숙사·Co-op·기후 등 ${SIM_W.length}개 특성값의 정규화 거리에서 계산한 값이라 위의 매칭률과는 별개야. 예산·국가 조건을 통과한 학교는 매칭 순위와 매칭률도 같이 적었어.</p></section>` : '';
+  const dreamNote = !dream && A.dream?.n ? `<div class="dream-note">💭 <b>${esc(A.dream.n)}</b>${josa(A.dream.n,'은','는').slice(A.dream.n.length)} 아직 데이터에 없어. 상담에서 같이 볼게.</div>` : '';
   main.innerHTML = `
   <div class="res-head">
     <div class="eyebrow">MATCHING RESULT</div>
     <h1>너에게 맞는 주는<br>${esc(regions[0].info.ko)}${regions[1]?`, 그리고 ${esc(regions[1].info.ko)}`:''}</h1>
     <p>${goalKo} · 예산 ${budgetKo} 기준으로 ${considered}개 대학 중 ${pass.length}개가 조건을 통과했어. 매칭률은 6개 요소별 코사인 유사도의 가중 평균.</p>
     <div class="chips">${wChips}</div>
+    ${dreamNote}
   </div>
   <section class="block"><h2>지역 TOP 3 <small>주(州)/도별 상위 2개 대학 평균</small></h2><div class="regions">${regionHtml}</div></section>
   <section class="block"><h2>대학 매칭 TOP ${Math.min(8,pass.length)} <small>파란 막대 = 네가 고른 가중치 요소</small></h2><div class="unis-list">${uniHtml}</div>
     <p class="legend">도전/적정/안정은 네 성적대와 대학 입학 난이도를 비교한 표시. 비용은 2025-26 국제학생 학비+필수비용+기숙사·식비(장학금 미포함)를 ${fxNote()}로 환산한 값. 캐나다는 인문·자연계 기준이라 공대·CS는 20~40% 더 비싸. 개인 생활비에 따라 달라져. 치안 지수는 도시 폭력범죄율(FBI 2024 · 캐나다 통계청 CSI 2024), 한인 인프라는 광역권 한인 인구(센서스)와 대학별 한국 유학생 수를 합산한 값.</p></section>
+  ${dreamHtml}
   <div class="nav" style="position:static;background:none;padding-top:20px">
     <button class="btn" id="copyBtn" type="button">결과 복사</button>
     <button class="btn" id="againBtn" type="button">다시 하기</button>
   </div>
   <div class="pickbar" id="pickbar"><div class="cnt" id="pickCnt"></div><button class="btn primary" id="pickGo" type="button">상담 신청</button></div>`;
   document.getElementById('againBtn').onclick = () => { for (const k in A) delete A[k]; picked.clear(); idx = -1; render(); };
-  main.querySelectorAll('input[data-pick]').forEach(cb => cb.onchange = () => { const n = cb.dataset.pick; cb.checked ? picked.add(n) : picked.delete(n); cb.closest('.pick').classList.toggle('on', cb.checked); updatePickbar(); });
+  // 같은 학교가 TOP 8과 비슷한 학교 양쪽에 있을 수 있어 체크 상태를 함께 맞춘다. Firestore 규칙상 schools는 12곳까지.
+  main.querySelectorAll('input[data-pick]').forEach(cb => cb.onchange = () => {
+    const n = cb.dataset.pick;
+    if (cb.checked && !picked.has(n) && picked.size >= 12){ cb.checked = false; toast('관심 학교는 12곳까지 고를 수 있어'); return; }
+    cb.checked ? picked.add(n) : picked.delete(n);
+    main.querySelectorAll('input[data-pick]').forEach(x => { if (x.dataset.pick === n){ x.checked = cb.checked; x.closest('.pick').classList.toggle('on', cb.checked); } });
+    updatePickbar();
+  });
   document.getElementById('pickGo').onclick = () => openConsult(pass, regions);
   updatePickbar();
   document.getElementById('copyBtn').onclick = async () => {
@@ -1106,7 +1328,10 @@ function openConsult(pass, regions){
   const prev = document.querySelector('.sheet-bg'); if (prev) prev.remove();
   const bg = document.createElement('div'); bg.className = 'sheet-bg';
   const tiers = CONSULT.tiers.map(t => `<div class="tier"><span class="tn">${esc(t.name)}</span><span class="tp">${esc(t.price || '상담 시 안내')}</span><span class="ts">${esc(t.scope)}</span></div>`).join('');
-  const chips = () => picked.size ? [...picked].map(n => `<span class="chip">${esc(n)}</span>`).join('') : `<span class="none">아직 고른 학교가 없어도 괜찮아. 결과 전체를 보고 함께 골라줄게.</span>`;
+  const dreamChip = A.dream?.n ? `<span class="chip">💭 희망 ${esc(A.dream.n)}${A.dream.matched ? '' : ' (데이터 없음)'}</span>` : '';
+  const chips = () => picked.size || dreamChip ? dreamChip + [...picked].map(n => `<span class="chip">${esc(n)}</span>`).join('') : `<span class="none">아직 고른 학교가 없어도 괜찮아. 결과 전체를 보고 함께 골라줄게.</span>`;
+  const dream = dreamUni();
+  const similar = dream ? similarUnis(dream).map(s => ({n: s.u.n, sim: n100(s.sim)})) : [];
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <h2 id="sheetTitle">상담 신청</h2>
     <p class="sub">${esc(CONSULT.provider)}가 네 설문 응답과 매칭 결과를 미리 읽고 연락할게. 결과 화면에서 고른 학교가 함께 전달돼.</p>
@@ -1119,7 +1344,7 @@ function openConsult(pass, regions){
       <label class="field">이름 (학생 또는 학부모)<input name="name" maxlength="40" autocomplete="name" required></label>
       <div class="field row"><label class="field" style="margin:0">연락 수단<select name="contactType"><option value="kakao">카카오톡 ID</option><option value="email">이메일</option><option value="phone">전화번호</option></select></label><label class="field" style="margin:0">연락처<input name="contact" maxlength="80" autocomplete="off" required></label></div>
       <label class="field">학년<select name="grade"><option>고1</option><option>고2</option><option selected>고3</option><option>재수·검정고시</option><option>편입·대학 재학</option><option>학부모</option></select></label>
-      <label class="field">궁금한 점이나 상황 (선택)<textarea name="memo" maxlength="1000" placeholder="예: 공대 지원 예정, 장학금 가능성이 궁금해요"></textarea></label>
+      <label class="field">궁금한 점이나 상황 (선택)<textarea name="memo" maxlength="1000" placeholder="예: 공대 지원 예정, 장학금 가능성이 궁금해요">${esc(A.note || '')}</textarea></label>
       <label class="consent"><input type="checkbox" name="consent"><span>이름·연락처·설문 응답·매칭 결과를 상담 목적으로만 수집·이용하고, ${esc(CONSULT.retention)} 보관 후 삭제하는 데 동의해. 동의하지 않으면 신청할 수 없어.</span></label>
       <div class="err" id="consultErr" role="alert"></div>
       <div class="nav"><button class="btn" type="button" id="sheetClose">닫기</button><button class="btn primary" type="submit" id="sheetSend">신청 보내기</button></div>
@@ -1146,7 +1371,7 @@ function openConsult(pass, regions){
         name, contactType, contact, grade, memo, consent: true,
         schools: [...picked],
         answers: JSON.parse(JSON.stringify(A)),
-        results: { top: pass.slice(0,8).map(r => ({n:r.u.n, pct:r.pct, fit:r.fit})), regions: regions.slice(0,3).map(rg => ({s:rg.s, pct:Math.round(rg.score*100)})) },
+        results: { top: pass.slice(0,8).map(r => ({n:r.u.n, pct:r.pct, fit:r.fit})), regions: regions.slice(0,3).map(rg => ({s:rg.s, pct:Math.round(rg.score*100)})), similar },
         ua: navigator.userAgent.slice(0,200), page: location.href.slice(0,200),
       });
       bg.querySelector('.sheet').innerHTML = `<div class="done"><div class="big">📨</div><h2>신청을 받았어</h2><p>${esc(name)} 님, ${esc({kakao:'카카오톡',email:'이메일',phone:'전화'}[contactType])}로 곧 연락할게.<br>관심 학교 ${picked.size}곳과 매칭 결과를 함께 전달했어.</p><div class="nav"><button class="btn primary" type="button" id="sheetDone">확인</button></div></div>`;
