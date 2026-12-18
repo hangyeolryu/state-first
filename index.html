@@ -625,6 +625,7 @@ function render(){
   main.className = 'fade'; void main.offsetWidth; main.classList.add('fade');
   if (idx < 0) return renderIntro();
   if (idx >= Q.length) return renderResults();
+  if (idx >= 1) trackStart();
   const q = Q[idx];
   topBar.hidden = false; nav.hidden = false;
   document.getElementById('partLabel').textContent = PARTS[q.part];
@@ -768,7 +769,7 @@ function bind(q){
   if (q.type === 'mbti'){
     A.mbti = A.mbti || {};
     main.querySelectorAll('.mbti button').forEach(b => b.onclick = () => {
-      const i = b.dataset.pair; A.mbti[i] = A.mbti[i] === b.dataset.l ? undefined : b.dataset.l; render();
+      const i = b.dataset.pair; A.mbti[i] = A.mbti[i] === b.dataset.l ? undefined : b.dataset.l; trackStart(); render();
     });
     document.getElementById('skipBtn').onclick = () => { A.mbti = {}; idx++; render(); };
   } else if (q.type === 'scale'){
@@ -1214,6 +1215,7 @@ function renderResults(){
   topBar.hidden = true; nav.hidden = true;
   document.getElementById('barFill').style.width = '100%';
   const {pass, regions, considered} = runMatch();
+  if (!surveyCompleted){ surveyCompleted = true; track('survey_complete', {country: A.goal || '', grade: A.grade ?? 0}); }
   const wChips = (A.weights||[]).map((k,i)=>`<span class="chip ${i===0?'w1':''}">${i+1}순위 <b>${FACTORS[k]}</b> ×${[1.5,1.3,1.1][i]}</span>`).join('');
   const budgetKo = budgetCap() === Infinity ? '제한 없음' : `연 ${manwon(budgetCap())} 이하`;
   const goalKo = {US:'미국만',CA:'캐나다만',return:'미국+캐나다'}[A.goal];
@@ -1280,7 +1282,7 @@ function renderResults(){
     <button class="btn" id="againBtn" type="button">다시 하기</button>
   </div>
   <div class="pickbar" id="pickbar"><div class="cnt" id="pickCnt"></div><button class="btn primary" id="pickGo" type="button">상담 신청</button></div>`;
-  document.getElementById('againBtn').onclick = () => { for (const k in A) delete A[k]; picked.clear(); idx = -1; render(); };
+  document.getElementById('againBtn').onclick = () => { for (const k in A) delete A[k]; picked.clear(); idx = -1; surveyStarted = surveyCompleted = false; render(); };
   // 같은 학교가 TOP 8과 비슷한 학교 양쪽에 있을 수 있어 체크 상태를 함께 맞춘다. Firestore 규칙상 schools는 12곳까지.
   main.querySelectorAll('input[data-pick]').forEach(cb => cb.onchange = () => {
     const n = cb.dataset.pick;
@@ -1316,7 +1318,37 @@ const CONSULT = {
   ],
 };
 // Firebase 웹 설정은 공개값(API 키는 프로젝트 식별자이고, 쓰기 권한은 Firestore 규칙이 통제).
-const FIREBASE = {projectId:'state-first', appId:'1:912625594520:web:18b5d337e85a7854c560ed', apiKey:'AIzaSyADe-_ohsbk0KGwbeF953speTEyF5EE54s'};
+// measurementId는 Firebase 콘솔에서 Google Analytics를 연결하면 생긴다. 비어 있으면 이용 집계는 꺼진다.
+const FIREBASE = {projectId:'state-first', appId:'1:912625594520:web:18b5d337e85a7854c560ed', apiKey:'AIzaSyADe-_ohsbk0KGwbeF953speTEyF5EE54s', measurementId:''};
+const FB_CDN = 'https://www.gstatic.com/firebasejs/11.10.0/';
+let _app;
+async function fbApp(){
+  if (!_app){ const {initializeApp} = await import(FB_CDN + 'firebase-app.js'); _app = initializeApp(FIREBASE); }
+  return _app;
+}
+
+// ---------- 이용 집계 (Firebase Analytics / GA4) ----------
+// 설문 시작·완료·상담 신청 수를 센다. SDK는 첫 화면이 다 그려진 뒤(load 이후 idle 시점)에만 불러오고,
+// measurementId가 없거나 localhost면 아무것도 보내지 않는다. 그 전에 발생한 이벤트는 큐에 뒀다가 보낸다.
+const track = (() => {
+  const on = !!FIREBASE.measurementId && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  let an = null, ga = null; const queue = [];
+  const flush = () => { while (an && queue.length){ const [n, p] = queue.shift(); an.logEvent(ga, n, p); } };
+  const load = async () => {
+    try {
+      const [app, mod] = await Promise.all([fbApp(), import(FB_CDN + 'firebase-analytics.js')]);
+      if (!await mod.isSupported()) return;
+      an = mod; ga = mod.getAnalytics(app); flush();
+    } catch (e) { console.warn('analytics disabled:', e); }
+  };
+  if (on){
+    const idle = () => window.requestIdleCallback ? requestIdleCallback(load, {timeout: 5000}) : setTimeout(load, 2000);
+    document.readyState === 'complete' ? idle() : window.addEventListener('load', idle, {once: true});
+  }
+  return (name, params = {}) => { if (on){ queue.push([name, params]); flush(); } };
+})();
+let surveyStarted = false, surveyCompleted = false;
+function trackStart(){ if (!surveyStarted){ surveyStarted = true; track('survey_start'); } }
 const picked = new Set();
 
 function updatePickbar(){
@@ -1384,18 +1416,16 @@ function openConsult(pass, regions){
   };
 }
 
-// Firebase SDK는 신청 시점에만 불러온다(첫 화면 로딩에 영향 없음). Firestore 규칙이 create만 허용.
+// Firestore SDK는 신청 시점에만 불러온다(첫 화면 로딩에 영향 없음). Firestore 규칙이 create만 허용.
 let _db;
 async function submitInquiry(data){
   if (!_db){
-    const [{initializeApp}, fs] = await Promise.all([
-      import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
-      import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-lite.js'),
-    ]);
-    _db = { fs, db: fs.getFirestore(initializeApp(FIREBASE)) };
+    const [app, fs] = await Promise.all([fbApp(), import(FB_CDN + 'firebase-firestore-lite.js')]);
+    _db = { fs, db: fs.getFirestore(app) };
   }
   const {fs, db} = _db;
   await fs.addDoc(fs.collection(db, 'inquiries'), {...data, createdAt: fs.serverTimestamp()});
+  track('inquiry_submit', {country: A.goal || '', grade: A.grade ?? 0, schools: data.schools.length});
 }
 
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 1800); }
